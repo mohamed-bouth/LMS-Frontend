@@ -5,9 +5,6 @@ function HeroSection({secondTitle, mainTitle, description}) {
     <>
       <div className="mb-7 text-[#182038]">
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#eeedff] text-[#4f46d9]">
-            <Icon name="file" size={23} />
-          </span>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#7770e6]">
               {secondTitle}
