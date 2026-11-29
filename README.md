@@ -5,14 +5,17 @@ A React single-page frontend for the LMS platform. It provides separate learner 
 ## Current functionality
 
 - Login and learner registration.
-- Authentication session kept in React context and persisted in `sessionStorage` for the current browser tab.
+- Authentication state kept in React context; the current profile is fetched after login and the session is persisted in `sessionStorage`.
 - Role-aware navigation for learners, administrators, and trainers.
-- Protected routes for signed-in users and role-restricted course management.
+- Protected routes for signed-in users and role-restricted learner, administrator, and trainer pages.
 - User profile page.
-- Public course catalogue.
+- Public course catalogue and learner-only course details page with course description, objectives, metadata, and available modules.
+- Learner course enrollment and cancellation from course details; enrolled courses are listed on the learner enrolments page.
 - Learner enrolments page with search, loading, error, empty, and retry states.
 - Administrator/trainer course management: list and search courses, create and edit courses, publish or unpublish courses, and archive courses.
-- Course modules route at `/courses/modules`; this page is currently a placeholder and is not connected to module data.
+- Administrator and trainer dashboards with statistics loaded from their respective API endpoints.
+- Administrator user management: list and search users, create accounts, change a user's role, and activate or suspend an account.
+- The learner course modules route at `/courses/modules` exists, but the sequential learning reader and completion tracking are not implemented yet.
 
 ## Routes
 
@@ -23,10 +26,14 @@ A React single-page frontend for the LMS platform. It provides separate learner 
 | `/courses` | Public | Browse courses |
 | `/profile` | Signed in | View the current user's profile |
 | `/enrollments/my` | Learner | View and search enrolled courses |
-| `/courses/modules` | Learner | Course modules placeholder |
+| `/courses/:courseId` | Learner | View course details, enroll or cancel enrollment, and see modules when enrolled |
+| `/courses/modules` | Learner | Course modules page (learning reader not implemented) |
+| `/dashboard` | Administrator or trainer | View role-specific LMS statistics |
 | `/manage/courses` | Administrator or trainer | Manage courses |
 | `/manage/courses/new` | Administrator or trainer | Create a course |
 | `/manage/courses/:courseId/edit` | Administrator or trainer | Edit a course |
+| `/manage/users` | Administrator | Search users, change roles, and manage account status |
+| `/manage/users/new` | Administrator | Create a user account |
 
 Unknown routes redirect to a role-appropriate page or to login.
 
@@ -37,9 +44,9 @@ Unknown routes redirect to a role-appropriate page or to login.
 - Vite 8
 - Tailwind CSS 4
 - JavaScript with JSX
-- REST requests through the browser `fetch` API
+- REST requests through Axios with a shared API client and bearer token interceptor
 
-Axios and TanStack Query are not currently integrated.
+TanStack Query is not currently integrated.
 
 ## Project structure
 
@@ -58,13 +65,19 @@ src/
 │   │   │   ├── admin/           # List, create, and edit courses
 │   │   │   └── public/          # Public course catalogue
 │   │   └── services/            # Course API requests
+│   ├── dashboard/
+│   │   ├── pages/                # Admin and trainer statistics dashboard
+│   │   └── services/             # Role-specific statistics requests
 │   ├── enrollments/
 │   │   ├── pages/learner/       # Learner enrolments
 │   │   └── services/            # Enrolment API requests
+│   ├── users/
+│   │   ├── pages/admin/          # User list and separate create-user page
+│   │   └── services/             # Admin user API requests
 │   ├── modules/pages/learner/   # Course modules placeholder
 │   └── profile/pages/           # User profile
 ├── layouts/                     # Guest and authenticated layouts
-├── services/api.js              # Shared fetch and authenticated request helpers
+├── services/api.js              # Shared Axios client and authenticated request helpers
 ├── App.jsx                      # Route definitions and route composition
 └── main.jsx                     # React entry point, BrowserRouter, AuthProvider
 ```
@@ -73,13 +86,13 @@ Feature-specific API functions live beside their feature. The shared API helper 
 
 ## Backend configuration
 
-Create a `.env` file in the project root:
+Set `VITE_BASE_URL` in the project root `.env` file:
 
 ```env
-VITE_BACK_END_URL=http://localhost:3000
+VITE_BASE_URL=https://api.mohamed-bouth.dev
 ```
 
-Set the value to the base URL of your running backend. The frontend currently calls these API paths:
+Replace the value with the base URL of your running backend when needed. The frontend currently calls these API paths:
 
 - `POST /api/auth/login`
 - `POST /api/auth/register`
@@ -92,8 +105,27 @@ Set the value to the base URL of your running backend. The frontend currently ca
 - `PATCH /api/courses/:courseId/publish` or `PATCH /api/courses/:courseId/unpublish`
 - `PATCH /api/courses/:courseId/archived`
 - `GET /api/enrollments/me`
+- `POST /api/enrollments/courses/:courseId/enroll`
+- `PATCH /api/enrollments/:enrollmentId/cancel`
+- `GET /api/courses/:courseId`
+- `GET /api/courses/:courseId/modules`
+- `GET /api/admin/statistics`
+- `GET /api/trainer/statistics`
+- `GET /api/admin/users`
+- `POST /api/admin/users`
+- `PATCH /api/admin/users/:userId`
 
-The backend should be running and accessible from the browser before using API-backed pages.
+The admin user API accepts `name`, `email`, `password`, `role`, and `accountStatus` when creating a user. Updates support the editable user fields exposed by the backend; the UI currently provides role and account-status updates. Passwords are only sent during account creation and are never displayed.
+
+The backend should be running and accessible from the browser before using API-backed pages. Protected requests use the bearer token stored in the current session.
+
+## Not implemented yet
+
+- Catalogue text search, category and level filters, and sorting.
+- Learner dashboard with enrolled-course progress and a link to the current module.
+- Sequential module reader, resource viewing, locked-module states, and completion/progress updates.
+- Trainer module builder, resource uploads, and enrolled-learner progress management.
+- Session revalidation on application reload through `GET /api/auth/me`; the current implementation restores the stored session from `sessionStorage`.
 
 ## Getting started
 
