@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
 import Loader from "../../../../components/Loader.jsx";
 import { getAdminUsers, updateAdminUser } from "../../services/userService.js";
+import HeroSection from "../../../../layouts/components/HeroSection.jsx";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -76,16 +77,13 @@ export default function AdminUsersPage() {
 
   return (
     <div className="text-[#182038]">
-      <div className="mb-6">
-        <p className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#7770e6]">Administration</p>
-        <h1 className="mt-1.5 font-['Poppins'] text-[27px] tracking-[-1px] text-[#202647]">Users Management</h1>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <p className="mt-1.5 text-[13px] text-[#858b9b]">Review users and manage their access.</p>
-          <Link to="new" className="inline-flex items-center justify-center gap-2 rounded-[9px] bg-[#4f46d9] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#4139c3]">
-            <Icon name="plus" size={17} /> Add user
-          </Link>
-        </div>
-      </div>
+    <div className="mb-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <HeroSection mainTitle="Users" secondTitle="Administration" description="You can amanage any User from here"></HeroSection>
+      <Link to="new" className="inline-flex items-center justify-center gap-2 rounded-[9px] bg-[#4f46d9] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#4139c3]">
+        <Icon name="plus" size={17} /> Add user
+      </Link>
+    </div>
+      
 
       {error && <div className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-4 py-3" role="alert"><p className="text-sm font-semibold text-[#a33d50]">{error}</p><button className="text-xs font-semibold text-[#4f46d9]" type="button" onClick={() => setRefresh((current) => !current)}>Retry</button></div>}
 
