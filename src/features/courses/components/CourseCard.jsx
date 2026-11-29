@@ -1,4 +1,5 @@
 import Icon from "../../../components/Icon";
+import { Link } from "react-router";
 
 const backgrounds = [
   "from-[#c77b5b] to-[#f0b48f]",
@@ -53,10 +54,10 @@ function CourseCard({course }) {
             <span className="text-[10px] text-[#969baa]">
               Self-paced learning
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4f46d9]">
+            <Link to={`/courses/${course._id || course.id}`} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4f46d9]">
               Explore course
               <Icon name="arrow" size={14} />
-            </span>
+            </Link>
           </div>
         </div>
       </div>
