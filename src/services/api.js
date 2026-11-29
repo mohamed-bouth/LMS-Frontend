@@ -1,24 +1,35 @@
-const backEndUrl = import.meta.env.VITE_BACK_END_URL
+import axios from "axios";
+import errorHandling from "./errorHandling";
 
-export async function apiRequest(path, options = {}) {
-  const response = await fetch(`${backEndUrl}${path}`, options);
-  const data = await response.json();
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
-  if (!response.ok) {
-    const error = new Error(data.message);
-    error.status = response.status;
-    throw error;
-  }
+const api = axios.create({ baseURL: baseUrl });
 
-  return data;
-}
+api.interceptors.request.use(
+  async (config) => {
+    try {
+      const json = sessionStorage.getItem("lms-session");
+      const data = JSON.parse(json);
+      if (data?.token) {
+        config.headers.Authorization = `Bearer ${data.token}`;
+      }
+      return config;
+    } catch (error) {
+      return new Error(error);
+    }
+  },
+  (error) => {
+    return Promise.reject(error);
+  },
+);
 
-export async function authenticatedRequest(path, token, options = {}) {
-  return apiRequest(path, {
-    ...options,
-    headers: {
-      ...options.headers,
-      Authorization: `Bearer ${token}`,
-    },
-  });
-}
+api.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+      errorHandling(error)
+  },
+);
+
+export default api;

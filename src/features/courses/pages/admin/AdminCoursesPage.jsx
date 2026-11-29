@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import Icon from "../../../../components/Icon.jsx";
 import { getManagedCourses, archiveCourse, updateCourseStatus } from "../../services/courseService.js";
-import { useAuth } from "../../../auth/contexts/AuthContext.jsx";
 import { Link, useNavigate } from "react-router";
 import Loader from "../../../../components/Loader.jsx";
 
@@ -13,13 +12,12 @@ export default function AdminCoursesPage() {
   const [isLoading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [refresh, setRefresh] = useState(true)
-  const { token } = useAuth();
   const navigate = useNavigate()
 
   useEffect(() => {
     const fetchCourses = async () => {
       try{
-        const fetchedDourses = await getManagedCourses(token)
+        const fetchedDourses = await getManagedCourses()
         setCourses(fetchedDourses)
       }catch(error){
         console.error(error)
@@ -35,7 +33,7 @@ export default function AdminCoursesPage() {
     setError("")
     setLoading(true)
     try{
-      await archiveCourse(token, courseId)
+      await archiveCourse(courseId)
       setRefresh((refresh) => !refresh)
     }catch(error){
       setError(error.message)
@@ -47,7 +45,7 @@ export default function AdminCoursesPage() {
     setLoading(true)
     const status = course.status === "published" ? "unpublish": "publish"
     try{
-      await updateCourseStatus(token, course.id, status)
+      await updateCourseStatus(course.id, status)
       setRefresh((refresh) => !refresh)
     }catch(error){
       setError(error.message)

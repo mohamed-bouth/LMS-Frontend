@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
 import { updateCourse } from "../../services/courseService.js";
 import { findCourseForManage } from "../../services/courseService.js";
-import { useAuth } from "../../../auth/contexts/AuthContext.jsx";
 import Loader from "../../../../components/Loader.jsx";
 
 function EditCourseForm({ course }) {
@@ -21,7 +20,6 @@ function EditCourseForm({ course }) {
   
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const { token } = useAuth();
   const navigate = useNavigate()
 
   function updateField(event) {
@@ -51,7 +49,7 @@ function EditCourseForm({ course }) {
     setIsSaving(true);
     setError("");
     try {
-      await updateCourse(token, course._id, {
+      await updateCourse(course._id, {
         title,
         description,
         objectives: values.objectives
@@ -173,7 +171,6 @@ function EditCourseForm({ course }) {
           <button
             className="h-10 w-30 rounded-[9px] bg-[#4f46d9] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-60"
             type="submit"
-            disabled={isSaving}
           >
             {isSaving ? <div className="flex items-center justify-center"><Loader size={5}/></div> : "Save changes"}
           </button>
@@ -187,13 +184,12 @@ export default function EditCoursePage() {
   const { courseId } = useParams();
   const [course, setCourse] = useState();
   const [isLoading, setLoading] = useState(true);
-  const { token } = useAuth();
   const navigate = useNavigate()
 
   useEffect(() => {
     const fetchCourse = async () => {
       try{
-        const course = await findCourseForManage(token, courseId)
+        const course = await findCourseForManage(courseId)
         setCourse(course)
       }catch{
         navigate("/manage/courses")
@@ -209,9 +205,9 @@ export default function EditCoursePage() {
       <main className="grid min-h-[calc(100vh-76px)] place-items-center px-6 text-center">
         <div>
           <div className="flex flex-col items-center justify-center h-screen">
-            <p className="text-sm text-[#697188]">
+            <div className="text-sm text-[#697188]">
               {isLoading ? <Loader darkMode={true}/> : "Course not found."}
-            </p>
+            </div>
             <Link
               to={"/manage/courses"}
               className="mt-4 text-xs font-semibold text-[#4f46d9]"

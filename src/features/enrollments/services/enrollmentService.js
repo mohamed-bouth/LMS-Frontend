@@ -1,8 +1,8 @@
-import { authenticatedRequest } from "../../../services/api.js";
+import api from "../../../services/api.js";
 
-export async function getMyEnrollments(token) {
+export async function getMyEnrollments() {
 
-  const payload = await authenticatedRequest("/api/enrollments/me", token);
+  const response = await api.get("/api/enrollments/me");
 
-  return payload.data.enrollments
+  return response.data.data.enrollments
 }
