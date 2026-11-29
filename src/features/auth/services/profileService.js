@@ -1,7 +1,7 @@
-import { authenticatedRequest } from "../../../services/api.js";
-
+import api from "../../../services/api";
 export async function getCurrentProfile(token) {
-  const payload = await authenticatedRequest("/api/profiles/me", token);
 
-  return payload.data?.user;
+  const response = await api.get("/api/profiles/me", {headers: {Authorization: `Bearer ${token}`}});
+
+  return response.data.data.user;
 }

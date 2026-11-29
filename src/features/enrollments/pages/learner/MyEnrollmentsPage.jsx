@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import Icon from "../../../../components/Icon.jsx";
 import HeroSection from "../../../../layouts/components/HeroSection.jsx";
 import { getMyEnrollments } from "../../services/enrollmentService.js";
-import { useAuth } from "../../../auth/contexts/AuthContext.jsx";
 
 function CourseVisual() {
   return (
@@ -23,11 +22,10 @@ export default function MyEnrollmentsPage() {
   const [error, setError] = useState("");
   const [enrollments, setEnrollments] = useState([]);
   const [refresh, setRefresh] = useState(true);
-  const {token} = useAuth();
 
   async function getData() {
     try {
-      const enrollments = await getMyEnrollments(token);
+      const enrollments = await getMyEnrollments();
       setEnrollments(enrollments);
     } catch (error) {
       setError(error.message);

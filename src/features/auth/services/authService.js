@@ -1,19 +1,11 @@
-import { apiRequest } from "../../../services/api.js";
+import api from "../../../services/api";
 
-export async function login(credentials) {
-  const data = await apiRequest('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
-  });
-  return data
+export async function login(body) {
+  const response = await api.post('/api/auth/login', body);
+  return response.data
 }
 
-export async function register(credentials) {
-  const data = await apiRequest('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
-  });
-  return data
+export async function register(body) {
+  const response = await api.post('/api/auth/register', body);
+  return response.data
 }

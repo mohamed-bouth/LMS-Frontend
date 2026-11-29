@@ -1,44 +1,41 @@
-import { apiRequest, authenticatedRequest } from "../../../services/api.js";
+import api from "../../../services/api.js";
 
+export async function getPublicCourses() {
+  const response = await api.get("/api/courses");
 
-export async function getPublicCourses(){
-  const payload = await apiRequest("/api/courses")
-
-  return payload.data?.courses || [];
+  return response.data.data.courses || [];
 }
 
-export async function getManagedCourses(token) {
-  const payload = await authenticatedRequest("/api/trainer/courses", token);
-  return payload.data?.courses || [];
+export async function getManagedCourses() {
+  const response = await api.get("/api/trainer/courses");
+  return response.data.data.courses || [];
 }
 
-export async function findCourseForManage(token, courseId){
-  const payload = await authenticatedRequest(`/api/courses/manage/${courseId}`, token)
-  return payload.data?.course || null
+export async function findCourseForManage(courseId) {
+  const response = await api.get(`/api/courses/manage/${courseId}`);
+  return response.data.data.course || null;
 }
 
-export async function createCourse(token, course) {
-  return authenticatedRequest("/api/courses", token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(course),
-  });
+export async function createCourse(course) {
+  const response = api.post("/api/courses", course,);
+
+  return response.data;
 }
 
-export async function updateCourseStatus(token, courseId, action) {
-  return authenticatedRequest(`/api/courses/${courseId}/${action}`, token, { method: "PATCH" });
+export async function updateCourseStatus(courseId, action) {
+  const response = api.patch(`/api/courses/${courseId}/${action}`);
+
+  return response.data;
 }
 
-export async function updateCourse(token, courseId, changes) {
-  return authenticatedRequest(`/api/courses/${courseId}`, token, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(changes),
-  });
+export async function updateCourse(courseId, changes) {
+  const response = api.patch(`/api/courses/${courseId}`, changes);
+
+  return response.data;
 }
 
-export async function archiveCourse(token, courseId) {
-  return authenticatedRequest(`/api/courses/${courseId}/archived`, token, {
-    method: "PATCH",
-  })
+export async function archiveCourse(courseId) {
+  const response = api.patch(`/api/courses/${courseId}/archived`);
+
+  return response.data;
 }

@@ -15,6 +15,7 @@ export function AuthProvider({children}){
     })
 
     async function handleAuthenticated(nextSession) {
+        console.log(nextSession)
         const user = await getCurrentProfile(nextSession.token);
             if (!user || !user.role) {
                 throw new Error("The authenticated profile is missing.");

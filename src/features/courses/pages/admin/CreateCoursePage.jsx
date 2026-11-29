@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Icon from "../../../../components/Icon.jsx";
 import { createCourse } from "../../services/courseService.js";
-import { useAuth } from "../../../auth/contexts/AuthContext.jsx";
 import { useNavigate, Link } from "react-router";
 import Loader from "../../../../components/Loader.jsx";
 
@@ -15,7 +14,6 @@ const initialValues = {
 };
 
 export default function CreateCoursePage() {
-  const { token } = useAuth();
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -59,7 +57,7 @@ export default function CreateCoursePage() {
         category,
         estimatedDuration,
       };
-      await createCourse(token, course);
+      await createCourse(course);
       navigate('/manage/courses')
     } catch (error) {
       setError(error.message)

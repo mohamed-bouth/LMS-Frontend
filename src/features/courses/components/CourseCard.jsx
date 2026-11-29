@@ -17,8 +17,6 @@ const backgrounds = [
 
 function CourseCard({course }) {
     const randomNumber = Math.floor(Math.random() * 12)
-    console.log(randomNumber)
-
 
   return (
     <>
