@@ -69,7 +69,7 @@ function EditCourseForm({ course }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-5 py-7 text-[#182038] sm:px-8 lg:px-10 lg:py-9">
+    <div className="mx-auto w-full max-w-[760px] text-[#182038]">
       <Link
         to={"/manage/courses"}
         className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]"
@@ -202,7 +202,7 @@ export default function EditCoursePage() {
 
   if (isLoading) {
     return (
-      <main className="grid min-h-[calc(100vh-76px)] place-items-center px-6 text-center">
+      <div className="grid min-h-[calc(100vh-76px)] place-items-center px-6 text-center">
         <div>
           <div className="flex flex-col items-center justify-center h-screen">
             <div className="text-sm text-[#697188]">
@@ -216,7 +216,7 @@ export default function EditCoursePage() {
             </Link>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 

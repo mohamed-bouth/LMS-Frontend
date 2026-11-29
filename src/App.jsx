@@ -14,6 +14,7 @@ import EditCoursePage from "./features/courses/pages/admin/EditCoursePage.jsx";
 import MyEnrollmentsPage from "./features/enrollments/pages/learner/MyEnrollmentsPage.jsx";
 import PublicCoursesPage from "./features/courses/pages/public/PublicCoursesPage.jsx";
 import CourseDetailsPage from "./features/courses/pages/learner/CourseDetailsPage.jsx";
+import DashboardPage from "./features/dashboard/pages/DashboardPage.jsx";
 
 import CourseModules from "./features/modules/pages/learner/CourseModules.jsx";
 import { useAuth } from "./features/auth/contexts/AuthContext.jsx";
@@ -62,6 +63,9 @@ function App() {
           </Route>
 
           {/* admin and trainer routes */}
+          <Route element={<RoleGuard allowedRoles={["admin", "trainer"]} />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
           <Route
             path="/manage"
             element={<RoleGuard allowedRoles={["admin", "trainer"]} />}
@@ -78,7 +82,7 @@ function App() {
         element={
           <Navigate
             to={
-              session ? (isManager ? "/manage/courses" : "/profile") : "/login"
+              session ? (isManager ? "/dashboard" : "/profile") : "/login"
             }
             replace
           />

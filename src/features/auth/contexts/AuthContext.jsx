@@ -29,7 +29,7 @@ export function AuthProvider({children}){
             setSession({ ...nextSession, user });
 
             if(["admin", "trainer"].includes(user.role.toLowerCase())){
-                return routerNavigate("/manage/courses")
+                return routerNavigate("/dashboard")
             }
             return routerNavigate("/enrollments/my")
     }

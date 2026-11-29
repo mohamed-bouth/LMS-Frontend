@@ -73,7 +73,7 @@ export default function CourseDetailsPage() {
   if (isLoading) return <div className="flex h-screen items-center justify-center"><Loader /></div>;
 
   return (
-    <main className="mx-auto w-full max-w-[900px] px-5 py-7 text-[#182038] sm:px-8 lg:px-10 lg:py-9">
+    <div className="text-[#182038]">
       <Link to="/courses" className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]">Back to courses</Link>
       {error || !course ? (
         <section className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-6 py-12 text-center" role="alert">
@@ -156,6 +156,6 @@ export default function CourseDetailsPage() {
           </div>
         </article>
       )}
-    </main>
+    </div>
   );
 }

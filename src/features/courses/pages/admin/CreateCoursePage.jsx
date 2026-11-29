@@ -67,7 +67,7 @@ export default function CreateCoursePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-5 py-7 text-[#182038] sm:px-8 lg:px-10 lg:py-9">
+    <div className="mx-auto w-full max-w-[760px] text-[#182038]">
       <Link to={'/manage/courses'}
         className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]"
       >
