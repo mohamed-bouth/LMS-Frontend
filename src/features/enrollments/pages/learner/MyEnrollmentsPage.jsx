@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import Icon from "../../../../components/Icon.jsx";
 import HeroSection from "../../../../layouts/components/HeroSection.jsx";
 import { getMyEnrollments } from "../../services/enrollmentService.js";
+import Loader from "../../../../components/Loader.jsx";
+import { Link } from "react-router";
 
 function CourseVisual() {
   return (
@@ -16,8 +18,7 @@ function CourseVisual() {
     </div>
   );
 }
-
-export default function MyEnrollmentsPage() {
+function MyEnrollmentsPage() {
   const [isLoading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [enrollments, setEnrollments] = useState([]);
@@ -26,7 +27,7 @@ export default function MyEnrollmentsPage() {
   async function getData() {
     try {
       const enrollments = await getMyEnrollments();
-      setEnrollments(enrollments);
+      setEnrollments(enrollments.filter(enrollment => enrollment.status === "active"));
     } catch (error) {
       setError(error.message);
     } finally {
@@ -77,9 +78,7 @@ export default function MyEnrollmentsPage() {
         </div>
 
         {isLoading ? (
-          <div className="rounded-xl border border-[#e7e8ef] bg-white px-6 py-16 text-center text-sm text-[#697188]">
-            Loading your courses...
-          </div>
+          <div className="flex h-screen items-center justify-center"><Loader /></div>
         ) : error ? (
           <div
             className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-6 py-12 text-center"
@@ -139,6 +138,15 @@ export default function MyEnrollmentsPage() {
                     {course.description ||
                       "Continue building your skills with this course."}
                   </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-[#eeeef3] pt-3">
+                    <span className="text-[10px] text-[#969baa]">
+                      Self-paced learning
+                    </span>
+                    <Link to={`/courses/${course._id || course.id}`} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4f46d9]">
+                      Explore course
+                      <Icon name="arrow" size={14} />
+                    </Link>
+                  </div>
                 </div>
               </article>
             ))}
@@ -148,3 +156,5 @@ export default function MyEnrollmentsPage() {
     </>
   );
 }
+
+export default MyEnrollmentsPage
