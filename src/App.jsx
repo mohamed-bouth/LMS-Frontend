@@ -15,6 +15,8 @@ import MyEnrollmentsPage from "./features/enrollments/pages/learner/MyEnrollment
 import PublicCoursesPage from "./features/courses/pages/public/PublicCoursesPage.jsx";
 import CourseDetailsPage from "./features/courses/pages/learner/CourseDetailsPage.jsx";
 import DashboardPage from "./features/dashboard/pages/DashboardPage.jsx";
+import AdminUsersPage from "./features/users/pages/admin/AdminUsersPage.jsx";
+import CreateUserPage from "./features/users/pages/admin/CreateUserPage.jsx";
 
 import CourseModules from "./features/modules/pages/learner/CourseModules.jsx";
 import { useAuth } from "./features/auth/contexts/AuthContext.jsx";
@@ -74,6 +76,10 @@ function App() {
             <Route path="courses/new" element={ <CreateCoursePage/> } />
 
             <Route path="courses/:courseId/edit" element={ <EditCoursePage/> }/>
+            <Route element={<RoleGuard allowedRoles={["admin"]} />}>
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="users/new" element={<CreateUserPage />} />
+            </Route>
           </Route>
         </Route>
       </Route>

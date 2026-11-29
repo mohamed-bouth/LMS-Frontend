@@ -15,6 +15,7 @@ export default function Sidebar({ isOpen, onClose }) {
     items = [
       { label: "Dashboard", icon: "courses", view: "/dashboard" },
       { label: "Courses", icon: "courses", view: "/manage/courses" },
+      { label: "Users", icon: "users", view: "/manage/users" },
       { label: "My Profile", icon: "profile", view: "profile" }
     ]
   }else if(role === "trainer"){
