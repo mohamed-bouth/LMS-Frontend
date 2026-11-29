@@ -59,7 +59,7 @@ function MyEnrollmentsPage() {
         mainTitle="my Enrollments"
         description="Courses you're currently enrolled in, all in one place."
       />
-      <main className="mx-auto w-full max-w-[1180px] px-5 py-7 text-[#182038] sm:px-8 lg:px-10 lg:py-9">
+      <div className="text-[#182038]">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label className="flex h-11 max-w-[360px] flex-1 items-center gap-2 rounded-[10px] border border-[#dfe2ea] bg-white px-3.5 text-[#9298a9]">
             <Icon name="search" size={17} />
@@ -152,7 +152,7 @@ function MyEnrollmentsPage() {
             ))}
           </div>
         )}
-      </main>
+      </div>
     </>
   );
 }

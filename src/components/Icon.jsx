@@ -15,6 +15,7 @@ const paths = {
   menu: "M4 6h16M4 12h16M4 18h16",
   search: "m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   plus: "M12 5v14m-7-7h14",
+  refresh: "M20 7v5h-5M4 17v-5h5m-4.1-4A8 8 0 0 1 18.7 6L20 12M4 12l1.3 6a8 8 0 0 0 13.8-2",
 };
 
 export default function Icon({ name, size = 20 }) {

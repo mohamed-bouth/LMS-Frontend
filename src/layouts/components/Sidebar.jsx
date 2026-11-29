@@ -13,11 +13,13 @@ export default function Sidebar({ isOpen, onClose }) {
 
   if(role === "admin"){
     items = [
+      { label: "Dashboard", icon: "courses", view: "/dashboard" },
       { label: "Courses", icon: "courses", view: "/manage/courses" },
       { label: "My Profile", icon: "profile", view: "profile" }
     ]
   }else if(role === "trainer"){
     items = [
+      { label: "Dashboard", icon: "courses", view: "/dashboard" },
       { label: "Courses", icon: "courses", view: "/manage/courses" },
       { label: "My Profile", icon: "profile", view: "profile" }
     ]

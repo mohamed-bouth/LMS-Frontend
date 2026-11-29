@@ -91,15 +91,15 @@ function PublicCoursesPage() {
 
   if (isLoading) {
     return (
-      <main className="py-7 mx-auto w-full max-w-[1180px] px-5 pb-12 text-[#182038] sm:px-8 lg:px-10 lg:pb-16">
-        <div className="flex items-center justify-center h-screen"><Loader/></div>
-      </main>
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Loader />
+      </div>
     );
   }
 
   return (
     <>
-      <main className="py-7 mx-auto w-full max-w-[1180px] px-5 pb-12 text-[#182038] sm:px-8 lg:px-10 lg:pb-16">
+      <div>
         <Hero />
         <section aria-labelledby="course-list-title">
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -128,7 +128,7 @@ function PublicCoursesPage() {
             ))}
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }
