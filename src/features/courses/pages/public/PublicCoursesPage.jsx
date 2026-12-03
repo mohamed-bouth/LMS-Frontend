@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Icon from "../../../../components/Icon.jsx";
 import CourseCard from "../../components/CourseCard.jsx";
 import { getPublicCourses } from "../../services/courseService.js";
@@ -66,33 +66,30 @@ function Hero() {
 }
 
 function PublicCoursesPage() {
-  const [courses, setCourses] = useState([]);
-  const [error, setError] = useState("");
-  const [isLoading, setLoading] = useState(false);
+  const { data: courses = [], isPending, isError, error, refetch,} = useQuery({
+    queryKey: ["courses", "public"],
+    queryFn: getPublicCourses,
+  });
 
-  async function fetchCourses() {
-    setLoading(true);
-    try {
-      const courses = await getPublicCourses();
-      setCourses(courses);
-    } catch (error) {
-      setError(error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    async () => {
-      await fetchCourses();
-    };
-    fetchCourses();
-  }, []);
-
-  if (isLoading) {
+  if (isPending) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <Loader />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-6 text-center" role="alert">
+        <p className="text-sm text-[#a33d50]">{error.message || "Unable to load courses."}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 rounded-lg border border-[#e1e2ec] px-4 py-2 text-xs font-semibold text-[#4f46d9]"
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -115,14 +112,14 @@ function PublicCoursesPage() {
               </h2>
             </div>
             <p className="text-[11px] text-[#8c92a3]">
-              <span className="font-semibold text-[#4f566b]">06</span> courses
+              <span className="font-semibold text-[#4f566b]">{courses.length}</span> courses
               to explore
             </p>
           </div>
 
           <div className="grid gap-[18px] sm:grid-cols-2 xl:grid-cols-3">
             {courses.map((course) => (
-              <div key={course.id}>
+              <div key={course._id || course.id}>
                 <CourseCard course={course} />
               </div>
             ))}
@@ -132,5 +129,4 @@ function PublicCoursesPage() {
     </>
   );
 }
-
 export default PublicCoursesPage;

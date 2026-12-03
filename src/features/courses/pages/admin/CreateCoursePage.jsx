@@ -3,6 +3,7 @@ import Icon from "../../../../components/Icon.jsx";
 import { createCourse } from "../../services/courseService.js";
 import { useNavigate, Link } from "react-router";
 import Loader from "../../../../components/Loader.jsx";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 const initialValues = {
   title: "",
@@ -15,14 +16,27 @@ const initialValues = {
 
 export default function CreateCoursePage() {
   const [values, setValues] = useState(initialValues);
-  const [error, setError] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const navigate = useNavigate()
+  const [validationError, setValidationError] = useState("");
+  const navigate = useNavigate();
+
+  const queryClient = useQueryClient();
+
+  const {
+    mutate: createCourseMutation,
+    error,
+    isPending: isSaving,
+  } = useMutation({
+    mutationFn: createCourse,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      navigate("/manage/courses");
+    },
+  });
 
   function updateField(event) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
-    setError("");
+    setValidationError("");
   }
 
   async function submit(event) {
@@ -39,36 +53,16 @@ export default function CreateCoursePage() {
       !values.estimatedDuration ||
       estimatedDuration < 1
     ) {
-      setError("Complete all required fields with a valid duration.");
+      setValidationError("Complete all required fields with a valid duration.");
       return;
     }
-
-    setIsSaving(true);
-    setError("");
-    try {
-      const course = {
-        title,
-        description,
-        objectives: values.objectives
-          .split("\n")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        level: values.level,
-        category,
-        estimatedDuration,
-      };
-      await createCourse(course);
-      navigate('/manage/courses')
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setIsSaving(false);
-    }
+    createCourseMutation(values);
   }
 
   return (
     <div className="mx-auto w-full max-w-[760px] text-[#182038]">
-      <Link to={'/manage/courses'}
+      <Link
+        to={"/manage/courses"}
         className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]"
       >
         <Icon name="arrow" size={17} /> Back to courses
@@ -173,13 +167,20 @@ export default function CreateCoursePage() {
             />
           </label>
         </div>
-        {error && (
+        {validationError && (
           <p className="mt-5 text-sm text-[#a33d50]" role="alert">
-            {error}
+            {validationError}
+          </p>
+        )}
+
+        {error && (
+          <p className="mt-2 text-sm text-[#a33d50]" role="alert">
+            {error.message}
           </p>
         )}
         <div className="mt-7 flex justify-end gap-3 border-t border-[#eeeef3] pt-5">
-          <Link to={'/manage/courses'}
+          <Link
+            to={"/manage/courses"}
             className="h-10 rounded-[9px] border border-[#dfe2ea] px-4 py-2.5 text-xs font-semibold text-[#596077]"
           >
             Cancel
@@ -189,7 +190,13 @@ export default function CreateCoursePage() {
             type="submit"
             disabled={isSaving}
           >
-            {isSaving ? <div className="flex items-center justify-center"><Loader size={5}/></div> : "Create course"}
+            {isSaving ? (
+              <div className="flex items-center justify-center">
+                <Loader size={5} />
+              </div>
+            ) : (
+              "Create course"
+            )}
           </button>
         </div>
       </form>
