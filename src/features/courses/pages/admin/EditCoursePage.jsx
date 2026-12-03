@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
-import { updateCourse } from "../../services/courseService.js";
-import { findCourseForManage } from "../../services/courseService.js";
 import Loader from "../../../../components/Loader.jsx";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { findCourseForManage, updateCourse } from "../../services/courseService.js";
 
 function EditCourseForm({ course }) {
-
   const [values, setValues] = useState({
     title: course.title || "",
     description: course.description || "",
@@ -17,39 +16,45 @@ function EditCourseForm({ course }) {
     category: course.category || "",
     estimatedDuration: course.estimatedDuration || "",
   });
-  
-  const [error, setError] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const navigate = useNavigate()
+  const [validationError, setValidationError] = useState("");
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const courseId = course._id || course.id;
+
+  const {
+    mutate: saveCourse,
+    error,
+    isPending: isSaving,
+  } = useMutation({
+    mutationFn: ({ courseId, changes }) => updateCourse(courseId, changes),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+      navigate("/manage/courses");
+    },
+  });
 
   function updateField(event) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
-    setError("");
+    setValidationError("");
   }
 
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault();
     const title = values.title.trim();
     const description = values.description.trim();
     const category = values.category.trim();
     const estimatedDuration = Number(values.estimatedDuration);
 
-    if (
-      !title ||
-      !description ||
-      !category ||
-      !values.estimatedDuration ||
-      estimatedDuration < 1
-    ) {
-      setError("Complete all required fields with a valid duration.");
+    if (!title || !description || !category || !values.estimatedDuration || estimatedDuration < 1) {
+      setValidationError("Complete all required fields with a valid duration.");
       return;
     }
 
-    setIsSaving(true);
-    setError("");
-    try {
-      await updateCourse(course._id, {
+    setValidationError("");
+    saveCourse({
+      courseId,
+      changes: {
         title,
         description,
         objectives: values.objectives
@@ -59,19 +64,14 @@ function EditCourseForm({ course }) {
         level: values.level,
         category,
         estimatedDuration,
-      });
-      navigate("/manage/courses")
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setIsSaving(false);
-    }
+      },
+    });
   }
 
   return (
     <div className="mx-auto w-full max-w-[760px] text-[#182038]">
       <Link
-        to={"/manage/courses"}
+        to="/manage/courses"
         className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]"
       >
         <Icon name="arrow" size={17} /> Back to courses
@@ -156,14 +156,19 @@ function EditCourseForm({ course }) {
             />
           </label>
         </div>
+        {validationError && (
+          <p className="mb-4 mt-5 text-sm text-[#a33d50]" role="alert">
+            {validationError}
+          </p>
+        )}
         {error && (
-          <p className="mb-4 text-sm text-[#a33d50]" role="alert">
-            {error}
+          <p className="mb-4 mt-2 text-sm text-[#a33d50]" role="alert">
+            {error.message || "Unable to update the course."}
           </p>
         )}
         <div className="flex justify-end gap-3 border-t border-[#eeeef3] pt-5">
           <Link
-            to={"/manage/courses"}
+            to="/manage/courses"
             className="rounded-[9px] border border-[#dfe2ea] px-4 py-2.5 text-xs font-semibold text-[#596077]"
           >
             Cancel
@@ -171,8 +176,15 @@ function EditCourseForm({ course }) {
           <button
             className="h-10 w-30 rounded-[9px] bg-[#4f46d9] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-60"
             type="submit"
+            disabled={isSaving}
           >
-            {isSaving ? <div className="flex items-center justify-center"><Loader size={5}/></div> : "Save changes"}
+            {isSaving ? (
+              <div className="flex items-center justify-center">
+                <Loader size={5} />
+              </div>
+            ) : (
+              "Save changes"
+            )}
           </button>
         </div>
       </form>
@@ -182,43 +194,53 @@ function EditCourseForm({ course }) {
 
 export default function EditCoursePage() {
   const { courseId } = useParams();
-  const [course, setCourse] = useState();
-  const [isLoading, setLoading] = useState(true);
-  const navigate = useNavigate()
+  const {
+    data: course,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["courses", "admin", courseId],
+    queryFn: () => findCourseForManage(courseId),
+    enabled: Boolean(courseId),
+  });
 
-  useEffect(() => {
-    const fetchCourse = async () => {
-      try{
-        const course = await findCourseForManage(courseId)
-        setCourse(course)
-      }catch{
-        navigate("/manage/courses")
-      }finally{
-        setLoading(false)
-      }
-    }
-    fetchCourse()
-  },[])
-
-  if (isLoading) {
+  if (isPending) {
     return (
-      <div className="grid min-h-[calc(100vh-76px)] place-items-center px-6 text-center">
-        <div>
-          <div className="flex flex-col items-center justify-center h-screen">
-            <div className="text-sm text-[#697188]">
-              {isLoading ? <Loader darkMode={true}/> : "Course not found."}
-            </div>
-            <Link
-              to={"/manage/courses"}
-              className="mt-4 text-xs font-semibold text-[#4f46d9]"
-            >
-              Back to courses
-            </Link>
-          </div>
-        </div>
+      <div className="grid min-h-[calc(100vh-76px)] place-items-center">
+        <Loader darkMode />
       </div>
     );
   }
 
-  return <EditCourseForm course={course}/>;
+  if (isError) {
+    return (
+      <div className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-6 text-center" role="alert">
+        <p className="text-sm text-[#a33d50]">
+          {error.message || "Unable to load this course."}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 rounded-lg border border-[#e1e2ec] px-4 py-2 text-xs font-semibold text-[#4f46d9]"
+        >
+          Try again
+        </button>
+        <Link to="/manage/courses" className="ml-4 text-xs font-semibold text-[#4f46d9]">
+          Back to courses
+        </Link>
+      </div>
+    );
+  }
+
+  if (!course) {
+    return (
+      <div className="p-8 text-center text-sm text-[#697188]">
+        Course not found. <Link to="/manage/courses" className="text-[#4f46d9]">Back to courses</Link>
+      </div>
+    );
+  }
+
+  return <EditCourseForm course={course} />;
 }
