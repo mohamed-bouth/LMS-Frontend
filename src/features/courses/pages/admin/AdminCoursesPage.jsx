@@ -132,6 +132,7 @@ export default function AdminCoursesPage() {
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex items-center justify-end gap-2">
+                          <button className="rounded-lg border border-[#e1e2ec] px-3 py-2 text-[10px] font-semibold text-[#4f46d9] transition hover:border-[#c9c6f5] hover:bg-[#f5f4ff]" type="button" onClick={() => navigate(courseId)}>View</button>
                           <button className="rounded-lg border border-[#e1e2ec] px-3 py-2 text-[10px] font-semibold text-[#4f46d9] transition hover:border-[#c9c6f5] hover:bg-[#f5f4ff]" type="button" onClick={() => navigate(`${courseId}/edit`)}>Edit</button>
                           <button className="rounded-lg border border-[#e1e2ec] px-3 py-2 text-[10px] font-semibold text-[#4f46d9] transition hover:border-[#c9c6f5] hover:bg-[#f5f4ff] disabled:opacity-50" type="button" disabled={isBusy} onClick={() => handleChangeStatus(course)}>{isBusy ? "Saving…" : isPublished ? "Unpublish" : "Publish"}</button>
                           <button className="rounded-lg border border-[#f0d6db] px-3 py-2 text-[10px] font-semibold text-[#a33d50] transition hover:bg-[#fff4f6] disabled:opacity-50" type="button" disabled={isBusy} onClick={() => handleArchiveCourse(courseId)}>{isBusy ? "Saving…" : "Archive"}</button>
