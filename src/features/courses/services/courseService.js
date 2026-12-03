@@ -46,8 +46,7 @@ export async function archiveCourse(courseId) {
   return response.data;
 }
 
-export async function getPublicModulesOnCourse(courseId){
-  const response = await api.get(`/api/courses/${courseId}/modules`);
-  return response.data.data.modules || []
+export async function deleteCourse(courseId) {
+  const response = await api.delete(`/api/courses/${courseId}`);
+  return response.data;
 }
-

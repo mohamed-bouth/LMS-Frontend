@@ -11,6 +11,7 @@ import ProfilePage from "./features/profile/pages/ProfilePage.jsx";
 import AdminCoursesPage from "./features/courses/pages/admin/AdminCoursesPage.jsx";
 import CreateCoursePage from "./features/courses/pages/admin/CreateCoursePage.jsx";
 import EditCoursePage from "./features/courses/pages/admin/EditCoursePage.jsx";
+import AdminCourseDetailsPage from "./features/courses/pages/admin/CourseDetailsPage.jsx";
 import MyEnrollmentsPage from "./features/enrollments/pages/learner/MyEnrollmentsPage.jsx";
 import PublicCoursesPage from "./features/courses/pages/public/PublicCoursesPage.jsx";
 import CourseDetailsPage from "./features/courses/pages/learner/CourseDetailsPage.jsx";
@@ -19,6 +20,9 @@ import AdminUsersPage from "./features/users/pages/admin/AdminUsersPage.jsx";
 import CreateUserPage from "./features/users/pages/admin/CreateUserPage.jsx";
 
 import CourseModules from "./features/modules/pages/learner/CourseModules.jsx";
+import ModulesPage from "./features/modules/pages/admin/ModulesPage.jsx";
+import CreateModulePage from "./features/modules/pages/admin/CreateModulePage.jsx";
+import EditModulePage from "./features/modules/pages/admin/EditModulePage.jsx";
 import { useAuth } from "./features/auth/contexts/AuthContext.jsx";
 import AuthGuard from "./components/guard/AuthGuard.jsx";
 
@@ -74,8 +78,11 @@ function App() {
           >
             <Route path="courses" element={ <AdminCoursesPage/> } />
             <Route path="courses/new" element={ <CreateCoursePage/> } />
-
-            <Route path="courses/:courseId/edit" element={ <EditCoursePage/> }/>
+            <Route path="courses/:courseId" element={<AdminCourseDetailsPage />} />
+            <Route path="courses/:courseId/edit" element={<EditCoursePage />} />
+            <Route path="courses/:courseId/modules" element={<ModulesPage />} />
+            <Route path="courses/:courseId/modules/new" element={<CreateModulePage />} />
+            <Route path="courses/:courseId/modules/:moduleId/edit" element={<EditModulePage />} />
             <Route element={<RoleGuard allowedRoles={["admin"]} />}>
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="users/new" element={<CreateUserPage />} />

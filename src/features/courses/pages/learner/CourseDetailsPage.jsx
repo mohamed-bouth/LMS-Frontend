@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import Loader from "../../../../components/Loader.jsx";
-import { getCourseDetails, getPublicModulesOnCourse } from "../../services/courseService.js";
+import { getCourseDetails } from "../../services/courseService.js";
+import { getPublicModulesOnCourse } from "../../../modules/services/moduleServices.js";
 import {
   cancelEnrollment,
   enrollInCourse,

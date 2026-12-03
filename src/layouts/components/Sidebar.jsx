@@ -28,7 +28,6 @@ export default function Sidebar({ isOpen, onClose }) {
     items = [
       { label: "My Enrolments", icon: "courses", view: "enrollments/my" },
       { label: "Courses", icon: "courses", view: "courses" },
-      { label: "Modules", icon: "file", view: "courses/modules"},
       { label: "My Profile", icon: "profile", view: "profile" },
     ]
   }else{
