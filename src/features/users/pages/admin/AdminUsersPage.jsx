@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
 import Loader from "../../../../components/Loader.jsx";
@@ -12,68 +13,73 @@ function formatDate(date) {
 }
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
-  const [isLoading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(false);
-  const [busyUserId, setBusyUserId] = useState("");
   const [roleDrafts, setRoleDrafts] = useState({});
+  const queryClient = useQueryClient();
+  const {
+    data: users = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["users", "admin"],
+    queryFn: getAdminUsers,
+  });
+
+  const updateUserStatusMutation = useMutation({
+    mutationFn: ({ userId, accountStatus }) =>
+      updateAdminUser(userId, { accountStatus }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["users", "admin"] }),
+  });
+
+  const updateUserRoleMutation = useMutation({
+    mutationFn: ({ userId, role }) => updateAdminUser(userId, { role }),
+    onSuccess: (_updatedUser, variables) => {
+      setRoleDrafts((current) => {
+        const next = { ...current };
+        delete next[variables.userId];
+        return next;
+      });
+      queryClient.invalidateQueries({ queryKey: ["users", "admin"] });
+    },
+  });
 
   const filteredUsers = useMemo(() => users.filter((user) =>
     `${user.name || ""} ${user.email || ""} ${user.role || ""} ${user.accountStatus || ""}`
       .toLowerCase().includes(search.toLowerCase()),
   ), [users, search]);
 
-  useEffect(() => {
-    async function fetchUsers() {
-      setLoading(true);
-      setError("");
-      try {
-        const result = await getAdminUsers();
-        setUsers(result);
-      } catch (fetchError) {
-        setError(fetchError.message || "Unable to load users.");
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchUsers();
-  }, [refresh]);
-
-  async function handleStatusChange(user) {
+  function handleStatusChange(user) {
     const userId = user._id || user.id;
     const accountStatus = user.accountStatus === "active" ? "suspended" : "active";
-    setBusyUserId(userId);
-    setError("");
-    try {
-      const updatedUser = await updateAdminUser(userId, { accountStatus });
-      setUsers((current) => current.map((item) => (item._id || item.id) === userId ? { ...item, ...updatedUser, accountStatus } : item));
-    } catch (updateError) {
-      setError(updateError.message || "Unable to update this user's status.");
-    } finally {
-      setBusyUserId("");
-    }
+    updateUserStatusMutation.mutate({ userId, accountStatus });
   }
 
-  async function handleRoleChange(user) {
+  function handleRoleChange(user) {
     const userId = user._id || user.id;
     const role = roleDrafts[userId];
     if (!role || role === user.role) return;
-    setBusyUserId(userId);
-    setError("");
-    try {
-      const updatedUser = await updateAdminUser(userId, { role });
-      setUsers((current) => current.map((item) => (item._id || item.id) === userId ? { ...item, ...updatedUser, role } : item));
-      setRoleDrafts((current) => { const next = { ...current }; delete next[userId]; return next; });
-    } catch (updateError) {
-      setError(updateError.message || "Unable to update this user's role.");
-    } finally {
-      setBusyUserId("");
-    }
+    updateUserRoleMutation.mutate({ userId, role });
   }
 
-  if (isLoading) return <div className="flex h-screen items-center justify-center"><Loader /></div>;
+  if (isPending) return <div className="flex h-screen items-center justify-center"><Loader /></div>;
+
+  if (isError) {
+    return (
+      <div className="m-6 rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-6 text-center" role="alert">
+        <p className="text-sm text-[#a33d50]">{error.message || "Unable to load users."}</p>
+        <button
+          className="mt-4 rounded-lg border border-[#e1e2ec] px-4 py-2 text-xs font-semibold text-[#4f46d9]"
+          type="button"
+          onClick={() => refetch()}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="text-[#182038]">
@@ -85,7 +91,7 @@ export default function AdminUsersPage() {
     </div>
       
 
-      {error && <div className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-4 py-3" role="alert"><p className="text-sm font-semibold text-[#a33d50]">{error}</p><button className="text-xs font-semibold text-[#4f46d9]" type="button" onClick={() => setRefresh((current) => !current)}>Retry</button></div>}
+      {(updateUserStatusMutation.error || updateUserRoleMutation.error) && <p className="mb-5 rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-4 py-3 text-sm font-semibold text-[#a33d50]" role="alert">{(updateUserStatusMutation.error || updateUserRoleMutation.error).message || "Unable to update this user."}</p>}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex h-11 max-w-[380px] flex-1 items-center gap-2 rounded-[10px] border border-[#dfe2ea] bg-white px-3.5 text-[#9298a9]"><Icon name="search" size={17} /><input className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none" type="search" placeholder="Search users..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
@@ -101,13 +107,15 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-[#eeeef3]">{filteredUsers.map((user) => {
               const userId = user._id || user.id;
               const isActive = user.accountStatus === "active";
-              const isBusy = busyUserId === userId;
+              const isBusy =
+                (updateUserStatusMutation.isPending && updateUserStatusMutation.variables?.userId === userId) ||
+                (updateUserRoleMutation.isPending && updateUserRoleMutation.variables?.userId === userId);
               return <tr className="transition-colors hover:bg-[#fbfbfe]" key={userId}>
                 <td className="px-5 py-4"><p className="text-sm font-semibold text-[#30364d]">{user.name || "Unnamed user"}</p><p className="mt-1 text-[11px] text-[#858b9b]">{user.email}</p></td>
-                <td className="px-5 py-4"><select aria-label={`Role for ${user.name || user.email}`} className="rounded-lg border border-[#dfe2ea] bg-white px-2.5 py-2 text-xs capitalize text-[#596077] outline-none focus:border-[#7770e6]" value={roleDrafts[userId] ?? user.role ?? "learner"} disabled={isBusy} onChange={(event) => setRoleDrafts((current) => ({ ...current, [userId]: event.target.value }))}><option value="learner">Learner</option><option value="trainer">Trainer</option><option value="admin">Admin</option></select>{roleDrafts[userId] && roleDrafts[userId] !== user.role && <button className="ml-2 rounded-lg border border-[#e1e2ec] px-2.5 py-2 text-[10px] font-semibold text-[#4f46d9] disabled:opacity-50" type="button" disabled={isBusy} onClick={() => handleRoleChange(user)}>{isBusy ? "Saving…" : "Save role"}</button>}</td>
+                <td className="px-5 py-4"><select aria-label={`Role for ${user.name || user.email}`} className="rounded-lg border border-[#dfe2ea] bg-white px-2.5 py-2 text-xs capitalize text-[#596077] outline-none focus:border-[#7770e6]" value={roleDrafts[userId] ?? user.role ?? "learner"} disabled={isBusy} onChange={(event) => setRoleDrafts((current) => ({ ...current, [userId]: event.target.value }))}><option value="learner">Learner</option><option value="trainer">Trainer</option><option value="admin">Admin</option></select>{roleDrafts[userId] && roleDrafts[userId] !== user.role && <button className="ml-2 rounded-lg border border-[#e1e2ec] px-2.5 py-2 text-[10px] font-semibold text-[#4f46d9] disabled:opacity-50" type="button" disabled={isBusy} onClick={() => handleRoleChange(user)}>{updateUserRoleMutation.isPending && updateUserRoleMutation.variables?.userId === userId ? "Saving…" : "Save role"}</button>}</td>
                 <td className="px-5 py-4"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${isActive ? "bg-[#e3f7f0] text-[#26966f]" : "bg-[#fff0d8] text-[#9a671e]"}`}><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#26966f]" : "bg-[#d49a38]"}`} />{user.accountStatus || "unknown"}</span></td>
                 <td className="px-5 py-4 text-xs text-[#596077]">{formatDate(user.createdAt)}</td>
-                <td className="px-5 py-4 text-right"><button className={`rounded-lg border px-3 py-2 text-[10px] font-semibold transition disabled:opacity-50 ${isActive ? "border-[#f0d6db] text-[#a33d50] hover:bg-[#fff4f6]" : "border-[#cbe9dc] text-[#23825f] hover:bg-[#f0faf5]"}`} type="button" disabled={isBusy} onClick={() => handleStatusChange(user)}>{isBusy ? "Saving…" : isActive ? "Suspend" : "Activate"}</button></td>
+                <td className="px-5 py-4 text-right"><button className={`rounded-lg border px-3 py-2 text-[10px] font-semibold transition disabled:opacity-50 ${isActive ? "border-[#f0d6db] text-[#a33d50] hover:bg-[#fff4f6]" : "border-[#cbe9dc] text-[#23825f] hover:bg-[#f0faf5]"}`} type="button" disabled={isBusy} onClick={() => handleStatusChange(user)}>{updateUserStatusMutation.isPending && updateUserStatusMutation.variables?.userId === userId ? "Saving…" : isActive ? "Suspend" : "Activate"}</button></td>
               </tr>;
             })}</tbody>
           </table></div>

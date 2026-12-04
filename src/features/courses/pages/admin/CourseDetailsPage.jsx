@@ -1,71 +1,48 @@
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
 import Loader from "../../../../components/Loader.jsx";
-import {
-  deleteCourse,
-  findCourseForManage,
-} from "../../services/courseService.js";
+import { deleteCourse, findCourseForManage } from "../../services/courseService.js";
 
 export default function CourseDetailsPage() {
   const { courseId } = useParams();
   const navigate = useNavigate();
-  const [course, setCourse] = useState(null);
-  const [isLoading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [deleteError, setDeleteError] = useState("");
-  const [isDeleting, setDeleting] = useState(false);
+  const queryClient = useQueryClient();
+  const {
+    data: course,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["courses", "admin", courseId],
+    queryFn: () => findCourseForManage(courseId),
+    enabled: Boolean(courseId),
+  });
+  const {
+    mutate: removeCourse,
+    error: deleteError,
+    isPending: isDeleting,
+  } = useMutation({
+    mutationFn: deleteCourse,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["courses"] }),
+        queryClient.invalidateQueries({ queryKey: ["modules"] }),
+        queryClient.invalidateQueries({ queryKey: ["enrollments", "mine"] }),
+      ]);
+      navigate("/manage/courses", { replace: true });
+    },
+  });
 
-  async function handleDeleteCourse() {
+  function handleDeleteCourse() {
     const confirmed = window.confirm(
       "Permanently delete this course and all its modules, resources, quizzes, attempts, enrollments, progress, and feedback? This cannot be undone.",
     );
-    if (!confirmed) return;
-
-    setDeleting(true);
-    setDeleteError("");
-    try {
-      await deleteCourse(courseIdLabel);
-      navigate("/manage/courses", { replace: true });
-    } catch (deleteFailure) {
-      setDeleteError(deleteFailure.message || "Unable to delete this course.");
-      setDeleting(false);
-    }
+    if (confirmed) removeCourse(course._id || course.id || courseId);
   }
 
-  useEffect(() => {
-    let isCurrent = true;
-
-    async function fetchCourse() {
-      setLoading(true);
-      setError("");
-      setCourse(null);
-
-      try {
-        const fetchedCourse = await findCourseForManage(courseId);
-        if (!isCurrent) return;
-        if (!fetchedCourse) {
-          setError("The requested course was not found.");
-          return;
-        }
-        setCourse(fetchedCourse);
-
-      } catch (fetchError) {
-        if (isCurrent) {
-          setError(fetchError.message || "Unable to load course details.");
-        }
-      } finally {
-        if (isCurrent) setLoading(false);
-      }
-    }
-
-    fetchCourse();
-    return () => {
-      isCurrent = false;
-    };
-  }, [courseId]);
-
-  if (isLoading) {
+  if (isPending) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader />
@@ -73,7 +50,7 @@ export default function CourseDetailsPage() {
     );
   }
 
-  if (error || !course) {
+  if (isError || !course) {
     return (
       <div className="text-[#182038]">
         <Link
@@ -86,12 +63,11 @@ export default function CourseDetailsPage() {
           className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-6 py-12 text-center"
           role="alert"
         >
-          <h1 className="text-lg font-semibold text-[#30364d]">
-            Course unavailable
-          </h1>
+          <h1 className="text-lg font-semibold text-[#30364d]">Course unavailable</h1>
           <p className="mt-2 text-sm text-[#a33d50]">
-            {error || "The requested course was not found."}
+            {error?.message || "The requested course was not found."}
           </p>
+          {isError && <button type="button" onClick={() => refetch()} className="mt-4 rounded-[9px] bg-[#4f46d9] px-4 py-2 text-xs font-semibold text-white">Try again</button>}
         </section>
       </div>
     );
@@ -128,7 +104,7 @@ export default function CourseDetailsPage() {
         </div>
       </div>
 
-      {deleteError && <p className="mb-4 rounded-lg border border-[#f1c7ce] bg-[#fff7f8] p-3 text-sm text-[#a33d50]" role="alert">{deleteError}</p>}
+      {deleteError && <p className="mb-4 rounded-lg border border-[#f1c7ce] bg-[#fff7f8] p-3 text-sm text-[#a33d50]" role="alert">{deleteError.message || "Unable to delete this course."}</p>}
       <article className="overflow-hidden rounded-xl border border-[#e7e8ef] bg-white shadow-[0_8px_24px_rgba(30,34,65,0.05)]">
         <div className="h-2 bg-gradient-to-r from-[#4f46d9] to-[#8f72dd]" />
         <div className="p-6 sm:p-8">

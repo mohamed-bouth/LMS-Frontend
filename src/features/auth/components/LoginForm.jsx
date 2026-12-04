@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import Icon from "../../../components/Icon.jsx";
 import { login } from "../services/authService.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -7,38 +8,38 @@ import Loader from "../../../components/Loader.jsx";
 
 export default function LoginForm() {
   const [values, setValues] = useState({ email: "", password: "" });
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const { handleAuthenticated } = useAuth()
+  const [validationError, setValidationError] = useState("");
+  const { handleAuthenticated } = useAuth();
+  const {
+    mutate: submitLogin,
+    error,
+    isPending,
+  } = useMutation({
+    mutationFn: async (credentials) => {
+      const data = await login(credentials);
+      if (!data.token) {
+        throw new Error("The login response is invalid.");
+      }
+      await handleAuthenticated(data);
+      return data;
+    },
+  });
 
   function handleChange(event) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
-    setError("");
+    setValidationError("");
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     if (!values.email.trim() || !values.password) {
-      setError("Email and password are required.");
+      setValidationError("Email and password are required.");
       return;
     }
 
-    setIsLoading(true);
-    setError("");
-    try {
-      const data = await login(values);
-
-      if (!data.token) {
-        setError("The login response is invalid.");
-        return;
-      }
-      await handleAuthenticated(data);
-    } catch{
-      setError("Unable to reach the authentication service.");
-    } finally {
-      setIsLoading(false);
-    }
+    setValidationError("");
+    submitLogin({ ...values, email: values.email.trim() });
   }
 
   return (
@@ -90,10 +91,11 @@ export default function LoginForm() {
           </span>
           Remember me
         </label>
-        {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
-        <button className="flex h-12 w-full items-center justify-center gap-2 rounded-[9px] border border-transparent bg-[#4f46d9] text-sm font-normal text-white shadow-[0_5px_12px_rgba(79,70,217,0.18)] transition hover:-translate-y-px hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-70" type="submit" disabled={isLoading}>
-          {isLoading ? <div className="flex items-center justify-center h-screen"><Loader darkMode={true}/></div> : "Sign in"}
-          {!isLoading && <Icon name="arrow" size={17} />}
+        {validationError && <p className="mb-4 text-sm text-red-600" role="alert">{validationError}</p>}
+        {error && <p className="mb-4 text-sm text-red-600" role="alert">{error.message || "Unable to sign in."}</p>}
+        <button className="flex h-12 w-full items-center justify-center gap-2 rounded-[9px] border border-transparent bg-[#4f46d9] text-sm font-normal text-white shadow-[0_5px_12px_rgba(79,70,217,0.18)] transition hover:-translate-y-px hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-70" type="submit" disabled={isPending}>
+          {isPending ? <div className="flex items-center justify-center"><Loader darkMode={true}/></div> : "Sign in"}
+          {!isPending && <Icon name="arrow" size={17} />}
         </button>
         <div className="my-[25px] flex items-center gap-3 text-[11px] text-[#9ba0ae] before:h-px before:flex-1 before:bg-[#eaecf1] after:h-px after:flex-1 after:bg-[#eaecf1]">
           <span>Preview a demo account</span>

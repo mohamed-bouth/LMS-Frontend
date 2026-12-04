@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import Icon from "../../../components/Icon.jsx";
 import Loader from "../../../components/Loader.jsx";
@@ -127,25 +127,18 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const role = user?.role?.toLowerCase();
   const isAdmin = role === "admin";
-  const [statistics, setStatistics] = useState(null);
-  const [isLoading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(false);
-
-  useEffect(() => {
-    async function fetchStatistics() {
-      setLoading(true);
-      setError("");
-      try {
-        setStatistics(await getDashboardStatistics(role));
-      } catch (fetchError) {
-        setError(fetchError.message || "Unable to load dashboard statistics.");
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchStatistics();
-  }, [role, refresh]);
+  const {
+    data: statistics,
+    isPending,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["dashboard", "statistics", role],
+    queryFn: () => getDashboardStatistics(role),
+    enabled: Boolean(role),
+  });
 
   return (
     <div className="py-1 text-[#182038]">
@@ -160,16 +153,16 @@ export default function DashboardPage() {
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link to="/manage/courses" className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] bg-white px-4 text-[11px] font-bold text-[#403b9b] transition hover:-translate-y-0.5 hover:shadow-lg">Manage courses <Icon name="arrow" size={16} /></Link>
-            <button className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-4 text-[11px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/15 disabled:cursor-wait disabled:opacity-60" type="button" disabled={isLoading} onClick={() => setRefresh((current) => !current)}><Icon name="refresh" size={16} /> Refresh data</button>
+            <button className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-4 text-[11px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/15 disabled:cursor-wait disabled:opacity-60" type="button" disabled={isFetching} onClick={() => refetch()}><Icon name="refresh" size={16} /> Refresh data</button>
           </div>
         </div>
         <div className="mt-6 flex items-center justify-between border-t border-white/15 pt-3.5 text-[8px] font-bold tracking-[1.6px] text-white/50"><span>EDULEARN LMS</span><span>{isAdmin ? "ADMIN WORKSPACE" : "TRAINER WORKSPACE"}</span></div>
       </section>
 
-      {isLoading ? (
+      {isPending ? (
         <div className="flex min-h-[270px] flex-col items-center justify-center gap-3.5 text-xs text-[#858b9b]"><Loader /><p>Gathering your latest statistics…</p></div>
-      ) : error ? (
-        <section className="mt-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-[#f1c7ce] bg-[#fff8f9] p-5" role="alert"><span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#f9e3e7] font-extrabold text-[#a33d50]">!</span><div className="min-w-0 flex-1"><h2 className="text-[13px] font-bold text-[#823445]">Statistics couldn’t load</h2><p className="mt-1 text-[11px] text-[#9b6672]">{error}</p></div><button className="rounded-lg bg-[#4f46d9] px-3 py-2 text-[10px] font-bold text-white" type="button" onClick={() => setRefresh((current) => !current)}>Try again</button></section>
+      ) : isError ? (
+        <section className="mt-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-[#f1c7ce] bg-[#fff8f9] p-5" role="alert"><span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#f9e3e7] font-extrabold text-[#a33d50]">!</span><div className="min-w-0 flex-1"><h2 className="text-[13px] font-bold text-[#823445]">Statistics couldn’t load</h2><p className="mt-1 text-[11px] text-[#9b6672]">{error.message || "Unable to load dashboard statistics."}</p></div><button className="rounded-lg bg-[#4f46d9] px-3 py-2 text-[10px] font-bold text-white" type="button" onClick={() => refetch()}>Try again</button></section>
       ) : statistics && Object.keys(statistics).length > 0 ? (
         <StatisticsSection title="Overview" value={statistics} />
       ) : (
