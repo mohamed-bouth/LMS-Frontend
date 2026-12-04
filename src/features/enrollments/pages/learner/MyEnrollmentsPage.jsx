@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Icon from "../../../../components/Icon.jsx";
 import HeroSection from "../../../../layouts/components/HeroSection.jsx";
 import { getMyEnrollments } from "../../services/enrollmentService.js";
@@ -19,30 +19,19 @@ function CourseVisual() {
   );
 }
 function MyEnrollmentsPage() {
-  const [isLoading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [enrollments, setEnrollments] = useState([]);
-  const [refresh, setRefresh] = useState(true);
-
-  async function getData() {
-    try {
-      const enrollments = await getMyEnrollments();
-      setEnrollments(enrollments.filter(enrollment => enrollment.status === "active"));
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const fetchData = async () => {
-      await getData();
-    };
-    fetchData()
-  }, [refresh]);
-
   const [search, setSearch] = useState("");
+  const {
+    data: enrollments = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["enrollments", "mine"],
+    queryFn: getMyEnrollments,
+    select: (items) => items.filter((enrollment) => enrollment.status === "active"),
+  });
+
   const courses = enrollments
     .map((enrollment) => enrollment.course)
     .filter(Boolean)
@@ -77,18 +66,18 @@ function MyEnrollmentsPage() {
           </span>
         </div>
 
-        {isLoading ? (
+        {isPending ? (
           <div className="flex h-screen items-center justify-center"><Loader /></div>
-        ) : error ? (
+        ) : isError ? (
           <div
             className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-6 py-12 text-center"
             role="alert"
           >
-            <p className="text-sm font-semibold text-[#a33d50]">{error}</p>
+            <p className="text-sm font-semibold text-[#a33d50]">{error.message || "Unable to load your enrollments."}</p>
             <button
               className="mt-4 rounded-[9px] bg-[#4f46d9] px-4 py-2 text-xs font-semibold text-white"
               type="button"
-              onClick={() => setRefresh((current) => !current)}
+              onClick={() => refetch()}
             >
               Try again
             </button>

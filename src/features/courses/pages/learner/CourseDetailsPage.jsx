@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import Loader from "../../../../components/Loader.jsx";
 import { getCourseDetails } from "../../services/courseService.js";
@@ -11,63 +11,72 @@ import {
 
 export default function CourseDetailsPage() {
   const { courseId } = useParams();
-  const [course, setCourse] = useState(null);
-  const [modules, setModules] = useState([])
-  const [enrollment, setEnrollment] = useState(null);
-  const [isLoading, setLoading] = useState(true);
-  const [isUpdatingEnrollment, setUpdatingEnrollment] = useState(false);
-  const [error, setError] = useState("");
-  const [enrollmentError, setEnrollmentError] = useState("");
+  const queryClient = useQueryClient();
+  const {
+    data: course,
+    isPending: isCoursePending,
+    error: courseError,
+    refetch: refetchCourse,
+  } = useQuery({
+    queryKey: ["courses", "public", courseId],
+    queryFn: () => getCourseDetails(courseId),
+    enabled: Boolean(courseId),
+  });
+  const {
+    data: enrollment,
+    isPending: isEnrollmentPending,
+    error: enrollmentQueryError,
+    refetch: refetchEnrollment,
+  } = useQuery({
+    queryKey: ["enrollments", "mine"],
+    queryFn: getMyEnrollments,
+    enabled: Boolean(courseId),
+    select: (enrollments) => enrollments.find((item) => {
+      const enrolledCourseId = item.course?._id || item.course?.id || item.course;
+      return String(enrolledCourseId) === String(courseId) && item.status === "active";
+    }) || null,
+  });
+  const {
+    data: modules = [],
+    isError: isModulesError,
+    error: modulesError,
+    refetch: refetchModules,
+  } = useQuery({
+    queryKey: ["modules", "public", courseId],
+    queryFn: () => getPublicModulesOnCourse(courseId),
+    enabled: Boolean(courseId && enrollment),
+  });
 
-  useEffect(() => {
-    async function fetchCourseAndEnrollment() {
-      setLoading(true);
-      setError("");
-      setCourse(null);
-      setEnrollment(null);
-      setModules([]);
-      try {
-        const [fetchedCourse, enrollments] = await Promise.all([
-          getCourseDetails(courseId),
-          getMyEnrollments(),
-        ]);
-        const currentEnrollment = enrollments.find((item) => {
-          const enrolledCourseId = item.course?._id || item.course?.id || item.course;
-          return String(enrolledCourseId) === String(courseId) && item.status === "active";
-        }) || null;
-        setCourse(fetchedCourse);
-        setEnrollment(currentEnrollment);
-        if (currentEnrollment) {
-          const fetchedModules = await getPublicModulesOnCourse(courseId);
-          setModules(fetchedModules);
-        }
-      } catch (fetchError) {
-        setError(fetchError.message || "Unable to load course details.");
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchCourseAndEnrollment();
-  }, [courseId]);
+  const enrollMutation = useMutation({
+    mutationFn: () => enrollInCourse(courseId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["enrollments", "mine"] }),
+        queryClient.invalidateQueries({ queryKey: ["modules", "public", courseId] }),
+      ]);
+    },
+  });
+  const cancelMutation = useMutation({
+    mutationFn: (enrollmentId) => cancelEnrollment(enrollmentId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["enrollments", "mine"] }),
+        queryClient.invalidateQueries({ queryKey: ["modules", "public", courseId] }),
+      ]);
+    },
+  });
 
-  async function handleEnrollmentToggle() {
-    setUpdatingEnrollment(true);
-    setEnrollmentError("");
-    try {
-      if (enrollment) {
-        await cancelEnrollment(enrollment._id || enrollment.id);
-        setEnrollment(null);
-        setModules([]);
-      } else {
-        const createdEnrollment = await enrollInCourse(courseId);
-        setEnrollment(createdEnrollment);
-        const fetchedModules = await getPublicModulesOnCourse(courseId);
-        setModules(fetchedModules);
-      }
-    } catch (actionError) {
-      setEnrollmentError(actionError.message || "Unable to update your enrollment.");
-    } finally {
-      setUpdatingEnrollment(false);
+  const isUpdatingEnrollment = enrollMutation.isPending || cancelMutation.isPending;
+  const enrollmentError = enrollMutation.error || cancelMutation.error;
+  const isLoading = isCoursePending || isEnrollmentPending;
+  const error = courseError || enrollmentQueryError;
+  const refetchDetails = () => Promise.all([refetchCourse(), refetchEnrollment()]);
+
+  function handleEnrollmentToggle() {
+    if (enrollment) {
+      cancelMutation.mutate(enrollment._id || enrollment.id);
+    } else {
+      enrollMutation.mutate();
     }
   }
 
@@ -79,7 +88,8 @@ export default function CourseDetailsPage() {
       {error || !course ? (
         <section className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] px-6 py-12 text-center" role="alert">
           <h1 className="text-lg font-semibold text-[#30364d]">Course unavailable</h1>
-          <p className="mt-2 text-sm text-[#a33d50]">{error || "The requested course was not found."}</p>
+          <p className="mt-2 text-sm text-[#a33d50]">{error?.message || "The requested course was not found."}</p>
+          {error && <button className="mt-4 rounded-[9px] bg-[#4f46d9] px-4 py-2 text-xs font-semibold text-white" type="button" onClick={refetchDetails}>Try again</button>}
         </section>
       ) : (
         <article className="overflow-hidden rounded-xl border border-[#e7e8ef] bg-white shadow-[0_8px_24px_rgba(30,34,65,0.05)]">
@@ -100,7 +110,7 @@ export default function CourseDetailsPage() {
                 {isUpdatingEnrollment ? "Please wait…" : enrollment ? "Cancel enrollment" : "Enroll in course"}
               </button>
             </div>
-            {enrollmentError && <p className="mt-3 text-sm text-[#a33d50]" role="alert">{enrollmentError}</p>}
+            {enrollmentError && <p className="mt-3 text-sm text-[#a33d50]" role="alert">{enrollmentError.message || "Unable to update your enrollment."}</p>}
             <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#697188]">
               <span className="rounded-full bg-[#f1f0ff] px-3 py-1 capitalize">{course.level || "Level not specified"}</span>
               <span className="rounded-full bg-[#f1f0ff] px-3 py-1">{course.estimatedDuration != null ? `${course.estimatedDuration} minutes` : "Duration not specified"}</span>
@@ -119,7 +129,8 @@ export default function CourseDetailsPage() {
                 </ul>
               ) : <p className="mt-2 text-sm text-[#6f7589]">No objectives provided.</p>}
             </section>
-            {modules.length > 0 && (
+            {enrollment && isModulesError && <div className="mt-5 rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-4 text-sm text-[#a33d50]" role="alert"><p>{modulesError.message || "Unable to load course modules."}</p><button type="button" className="mt-2 text-xs font-semibold text-[#4f46d9]" onClick={() => refetchModules()}>Try again</button></div>}
+            {enrollment && modules.length > 0 && (
               <section className="mt-7 border-t border-[#eeeef3] pt-6" aria-labelledby="course-modules-title">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
