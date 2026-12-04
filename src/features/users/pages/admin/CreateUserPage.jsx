@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
 import { createAdminUser } from "../../services/userService.js";
@@ -7,22 +8,27 @@ const initialForm = { name: "", email: "", password: "", role: "learner", accoun
 
 export default function CreateUserPage() {
   const [form, setForm] = useState(initialForm);
-  const [error, setError] = useState("");
-  const [isSaving, setSaving] = useState(false);
   const navigate = useNavigate();
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setSaving(true);
-    setError("");
-    try {
-      await createAdminUser(form);
+  const queryClient = useQueryClient();
+  const {
+    mutate: createUser,
+    error,
+    isPending: isSaving,
+  } = useMutation({
+    mutationFn: createAdminUser,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["users", "admin"] });
       navigate("/manage/users", { replace: true });
-    } catch (createError) {
-      setError(createError.message || "Unable to create this user.");
-    } finally {
-      setSaving(false);
-    }
+    },
+  });
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    createUser({
+      ...form,
+      name: form.name.trim(),
+      email: form.email.trim(),
+    });
   }
 
   return (
@@ -43,7 +49,7 @@ export default function CreateUserPage() {
           <label className="text-xs font-medium text-[#596077]">Role<select className="mt-1.5 h-11 w-full rounded-lg border border-[#dfe2ea] bg-white px-3 text-sm capitalize outline-none focus:border-[#7770e6]" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}><option value="learner">Learner</option><option value="trainer">Trainer</option><option value="admin">Admin</option></select></label>
           <label className="text-xs font-medium text-[#596077]">Account status<select className="mt-1.5 h-11 w-full rounded-lg border border-[#dfe2ea] bg-white px-3 text-sm capitalize outline-none focus:border-[#7770e6]" value={form.accountStatus} onChange={(event) => setForm({ ...form, accountStatus: event.target.value })}><option value="active">Active</option><option value="suspended">Suspended</option></select></label>
         </div>
-        {error && <p className="mt-5 rounded-lg border border-[#f1c7ce] bg-[#fff7f8] px-4 py-3 text-sm font-medium text-[#a33d50]" role="alert">{error}</p>}
+        {error && <p className="mt-5 rounded-lg border border-[#f1c7ce] bg-[#fff7f8] px-4 py-3 text-sm font-medium text-[#a33d50]" role="alert">{error.message || "Unable to create this user."}</p>}
         <div className="mt-7 flex flex-col-reverse gap-3 border-t border-[#eeeef3] pt-5 sm:flex-row sm:justify-end">
           <Link to="/manage/users" className="inline-flex h-10 items-center justify-center rounded-[9px] border border-[#dfe2ea] px-4 text-xs font-semibold text-[#596077] transition hover:bg-[#f8f8fc]">Cancel</Link>
           <button className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] bg-[#4f46d9] px-4 text-xs font-semibold text-white transition hover:bg-[#4139c3] disabled:opacity-50" type="submit" disabled={isSaving}><Icon name="plus" size={16} />{isSaving ? "Creating…" : "Create user"}</button>
