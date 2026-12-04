@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import Icon from "../../../components/Icon.jsx";
 import { register } from "../services/authService.js";
 import { Link } from "react-router";
@@ -6,47 +7,47 @@ import Loader from "../../../components/Loader.jsx";
 
 export default function RegisterForm() {
   const [values, setValues] = useState({ name: "", email: "", password: "", confirmPassword: "" });
-  const [error, setError] = useState("");
+  const [validationError, setValidationError] = useState("");
   const [success, setSuccess] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const {
+    mutate: submitRegistration,
+    error,
+    isPending,
+  } = useMutation({
+    mutationFn: (account) => register(account),
+    onSuccess: () => {
+      setSuccess("Account created successfully. You can now sign in.");
+    },
+  });
 
   function handleChange(event) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
-    setError("");
+    setValidationError("");
     setSuccess("");
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     if (!values.name.trim() || !values.email.trim() || !values.password || !values.confirmPassword) {
-      setError("All fields are required.");
+      setValidationError("All fields are required.");
       return;
     }
     if (values.password.length < 8) {
-      setError("Password must contain at least 8 characters.");
+      setValidationError("Password must contain at least 8 characters.");
       return;
     }
     if (values.password !== values.confirmPassword) {
-      setError("Passwords do not match.");
+      setValidationError("Passwords do not match.");
       return;
     }
 
-    setIsLoading(true);
-    setError("");
-    try {
-      await register({
-        name: values.name.trim(),
-        email: values.email.trim(),
-        password: values.password,
-      });
-  
-      setSuccess("Account created successfully. You can now sign in.");
-    } catch {
-      setError("Unable to reach the registration service.");
-    } finally {
-      setIsLoading(false);
-    }
+    setValidationError("");
+    submitRegistration({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      password: values.password,
+    });
   }
 
   return (
@@ -131,11 +132,12 @@ export default function RegisterForm() {
           <button className="border-0 bg-transparent p-0 font-normal text-[#4f46d9]" type="button">Privacy Policy</button>.
         </span>
       </label>
-      {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
+      {validationError && <p className="mb-4 text-sm text-red-600" role="alert">{validationError}</p>}
+      {error && <p className="mb-4 text-sm text-red-600" role="alert">{error.message || "Unable to create the account."}</p>}
       {success && <p className="mb-4 text-sm text-green-700" role="status">{success}</p>}
-      <button className="flex h-12 w-full items-center justify-center gap-2 rounded-[9px] border border-transparent bg-[#4f46d9] text-sm font-normal text-white shadow-[0_5px_12px_rgba(79,70,217,0.18)] transition hover:-translate-y-px hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-70" type="submit" disabled={isLoading}>
-        {isLoading ? <div className="flex items-center justify-center h-screen"><Loader darkMode={true}/></div>: "Create account"}
-        {!isLoading && <Icon name="arrow" size={17} />}
+      <button className="flex h-12 w-full items-center justify-center gap-2 rounded-[9px] border border-transparent bg-[#4f46d9] text-sm font-normal text-white shadow-[0_5px_12px_rgba(79,70,217,0.18)] transition hover:-translate-y-px hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-70" type="submit" disabled={isPending}>
+        {isPending ? <div className="flex items-center justify-center"><Loader darkMode={true}/></div>: "Create account"}
+        {!isPending && <Icon name="arrow" size={17} />}
       </button>
       <p className="mt-[22px] text-center text-[12px] text-[#777e91]">
         Already have an account?{" "}
