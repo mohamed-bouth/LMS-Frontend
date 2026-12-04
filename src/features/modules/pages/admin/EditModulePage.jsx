@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import Icon from "../../../../components/Icon.jsx";
 import Loader from "../../../../components/Loader.jsx";
@@ -11,107 +12,82 @@ import {
   updateModule,
 } from "../../services/moduleServices.js";
 
-export default function EditModulePage() {
-  const { courseId, moduleId } = useParams();
+function EditModuleForm({ courseId, moduleId, module }) {
   const navigate = useNavigate();
-  const [values, setValues] = useState(emptyModuleForm);
-  const [module, setModule] = useState(null);
-  const [error, setError] = useState("");
-  const [isLoading, setLoading] = useState(true);
-  const [isSaving, setSaving] = useState(false);
-  const [isWorking, setWorking] = useState(false);
+  const queryClient = useQueryClient();
+  const [values, setValues] = useState({
+    title: module.title || "",
+    description: module.description || "",
+    position: String(module.position || 1),
+    estimatedDuration: String(module.estimatedDuration || 30),
+  });
+  const [validationError, setValidationError] = useState("");
+  const invalidateModuleLists = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["modules", "course", courseId] }),
+    queryClient.invalidateQueries({ queryKey: ["modules", "public", courseId] }),
+  ]);
 
-  useEffect(() => {
-    let isCurrent = true;
-
-    async function loadModule() {
-      setLoading(true);
-      setError("");
-      try {
-        const result = await getModuleDetails(moduleId);
-        if (!isCurrent) return;
-        setModule(result);
-        setValues({
-          title: result.title || "",
-          description: result.description || "",
-          position: String(result.position || 1),
-          estimatedDuration: String(result.estimatedDuration || 30),
-        });
-      } catch (loadError) {
-        if (isCurrent) setError(loadError.message || "Unable to load module details.");
-      } finally {
-        if (isCurrent) setLoading(false);
-      }
-    }
-
-    loadModule();
-    return () => { isCurrent = false; };
-  }, [moduleId]);
+  const updateMutation = useMutation({
+    mutationFn: (changes) => updateModule(moduleId, changes),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["modules", "detail", moduleId] }),
+        invalidateModuleLists(),
+      ]);
+    },
+  });
+  const visibilityMutation = useMutation({
+    mutationFn: (isPublished) => isPublished ? unpublishModule(moduleId) : publishModule(moduleId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["modules", "detail", moduleId] }),
+        invalidateModuleLists(),
+      ]);
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteModule(moduleId),
+    onSuccess: async () => {
+      await invalidateModuleLists();
+      navigate(`/manage/courses/${courseId}/modules`, { replace: true });
+    },
+  });
 
   function handleChange(event) {
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
-    setError("");
+    setValidationError("");
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     const title = values.title.trim();
     if (!title || Number(values.position) < 1 || Number(values.estimatedDuration) < 1) {
-      setError("Enter a title, a positive position, and a valid duration.");
+      setValidationError("Enter a title, a positive position, and a valid duration.");
       return;
     }
 
-    setSaving(true);
-    setError("");
-    try {
-      const updatedModule = await updateModule(moduleId, {
-        title,
-        description: values.description.trim(),
-        position: Number(values.position),
-        estimatedDuration: Number(values.estimatedDuration),
-      });
-      setModule((current) => ({ ...current, ...updatedModule }));
-    } catch (saveError) {
-      setError(saveError.message || "Unable to update the module.");
-    } finally {
-      setSaving(false);
-    }
+    setValidationError("");
+    updateMutation.mutate({
+      title,
+      description: values.description.trim(),
+      position: Number(values.position),
+      estimatedDuration: Number(values.estimatedDuration),
+    });
   }
 
-  async function toggleVisibility() {
-    setWorking(true);
-    setError("");
-    try {
-      const isPublished = module.status === "published";
-      if (isPublished) await unpublishModule(moduleId);
-      else await publishModule(moduleId);
-      setModule((current) => ({ ...current, status: isPublished ? "draft" : "published" }));
-    } catch (actionError) {
-      setError(actionError.message || "Unable to change module visibility.");
-    } finally {
-      setWorking(false);
-    }
+  function toggleVisibility() {
+    visibilityMutation.mutate(module.status === "published");
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     const confirmed = window.confirm(
       "Permanently delete this module, its resources and uploaded files, quiz, and quiz attempts? Course progress references to it will also be removed.",
     );
-    if (!confirmed) return;
-
-    setWorking(true);
-    setError("");
-    try {
-      await deleteModule(moduleId);
-      navigate(`/manage/courses/${courseId}/modules`, { replace: true });
-    } catch (deleteError) {
-      setError(deleteError.message || "Unable to delete this module.");
-      setWorking(false);
-    }
+    if (confirmed) deleteMutation.mutate();
   }
 
-  if (isLoading) return <div className="flex h-screen items-center justify-center"><Loader /></div>;
-  if (!module) return <div className="text-[#182038]"><Link to={`/manage/courses/${courseId}/modules`} className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]"><Icon name="arrow" size={17} /> Back to modules</Link><p role="alert" className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-4 text-sm text-[#a33d50]">{error || "Module unavailable."}</p></div>;
+  const error = validationError || updateMutation.error?.message || visibilityMutation.error?.message || deleteMutation.error?.message || "";
+  const isWorking = visibilityMutation.isPending || deleteMutation.isPending;
 
   return (
     <div className="mx-auto w-full max-w-[760px] text-[#182038]">
@@ -127,15 +103,44 @@ export default function EditModulePage() {
         onChange={handleChange}
         onSubmit={handleSubmit}
         error={error}
-        isSaving={isSaving}
+        isSaving={updateMutation.isPending}
         submitLabel="Save changes"
         secondaryActions={(
           <>
-            <button type="button" disabled={isWorking} onClick={toggleVisibility} className="rounded-lg border border-[#dfe2ea] px-4 py-2.5 text-xs font-semibold text-[#4f46d9] disabled:opacity-50">{isWorking ? "Working…" : module.status === "published" ? "Unpublish" : "Publish"}</button>
-            <button type="button" disabled={isWorking} onClick={handleDelete} className="rounded-lg border border-[#f1c7ce] px-4 py-2.5 text-xs font-semibold text-[#a33d50] disabled:opacity-50">Delete permanently</button>
+            <button type="button" disabled={isWorking} onClick={toggleVisibility} className="rounded-lg border border-[#dfe2ea] px-4 py-2.5 text-xs font-semibold text-[#4f46d9] disabled:opacity-50">{visibilityMutation.isPending ? "Working…" : module.status === "published" ? "Unpublish" : "Publish"}</button>
+            <button type="button" disabled={isWorking} onClick={handleDelete} className="rounded-lg border border-[#f1c7ce] px-4 py-2.5 text-xs font-semibold text-[#a33d50] disabled:opacity-50">{deleteMutation.isPending ? "Deleting…" : "Delete permanently"}</button>
           </>
         )}
       />
     </div>
   );
+}
+
+export default function EditModulePage() {
+  const { courseId, moduleId } = useParams();
+  const {
+    data: module,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["modules", "detail", moduleId],
+    queryFn: () => getModuleDetails(moduleId),
+    enabled: Boolean(moduleId),
+  });
+
+  if (isPending) return <div className="flex h-screen items-center justify-center"><Loader /></div>;
+
+  if (isError || !module) {
+    return (
+      <div className="text-[#182038]">
+        <Link to={`/manage/courses/${courseId}/modules`} className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#4f46d9]"><Icon name="arrow" size={17} /> Back to modules</Link>
+        <p role="alert" className="rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-4 text-sm text-[#a33d50]">{error?.message || "Module unavailable."}</p>
+        {isError && <button type="button" onClick={() => refetch()} className="mt-3 text-xs font-semibold text-[#4f46d9]">Try again</button>}
+      </div>
+    );
+  }
+
+  return <EditModuleForm courseId={courseId} moduleId={moduleId} module={module} />;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import Loader from "../../../../components/Loader.jsx";
 import {
@@ -14,67 +14,66 @@ function getModuleId(module) {
 
 export default function ModulesPage() {
   const { courseId } = useParams();
-  const [modules, setModules] = useState([]);
-  const [isLoading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [busyModuleId, setBusyModuleId] = useState("");
+  const queryClient = useQueryClient();
+  const {
+    data: modules = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["modules", "course", courseId],
+    queryFn: () => getPublicModulesOnCourse(courseId),
+    enabled: Boolean(courseId),
+  });
 
-  useEffect(() => {
-    let isCurrent = true;
+  const visibilityMutation = useMutation({
+    mutationFn: ({ moduleId, isPublished }) =>
+      isPublished ? unpublishModule(moduleId) : publishModule(moduleId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["modules", "course", courseId] }),
+        queryClient.invalidateQueries({ queryKey: ["modules", "public", courseId] }),
+      ]);
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteModule,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["modules", "course", courseId] }),
+        queryClient.invalidateQueries({ queryKey: ["modules", "public", courseId] }),
+      ]);
+    },
+  });
 
-    async function loadModules() {
-      setLoading(true);
-      setError("");
-      try {
-        const result = await getPublicModulesOnCourse(courseId);
-        if (isCurrent) setModules(result);
-      } catch (loadError) {
-        if (isCurrent) setError(loadError.message || "Unable to load modules.");
-      } finally {
-        if (isCurrent) setLoading(false);
-      }
-    }
-
-    loadModules();
-    return () => { isCurrent = false; };
-  }, [courseId]);
-
-  async function changeVisibility(module) {
-    const moduleId = getModuleId(module);
-    setBusyModuleId(moduleId);
-    setError("");
-    try {
-      if (module.status === "published") {
-        await unpublishModule(moduleId);
-        setModules((current) => current.map((item) => getModuleId(item) === moduleId ? { ...item, status: "draft" } : item));
-      } else {
-        await publishModule(moduleId);
-        setModules((current) => current.map((item) => getModuleId(item) === moduleId ? { ...item, status: "published" } : item));
-      }
-    } catch (actionError) {
-      setError(actionError.message || "Unable to change module visibility.");
-    } finally {
-      setBusyModuleId("");
-    }
+  function changeVisibility(module) {
+    visibilityMutation.mutate({
+      moduleId: getModuleId(module),
+      isPublished: module.status === "published",
+    });
   }
 
-  async function removeModule(module) {
-    const moduleId = getModuleId(module);
+  function removeModule(module) {
     const confirmed = window.confirm(
       "Permanently delete this module, its resources and uploaded files, quiz, and quiz attempts? Course progress references to it will also be removed.",
     );
-    if (!confirmed) return;
+    if (confirmed) deleteMutation.mutate(getModuleId(module));
+  }
 
-    setBusyModuleId(moduleId);
-    setError("");
-    try {
-      await deleteModule(moduleId);
-      setModules((current) => current.filter((item) => getModuleId(item) !== moduleId));
-    } catch (deleteError) {
-      setError(deleteError.message || "Unable to delete this module.");
-    } finally {
-      setBusyModuleId("");
-    }
+  const mutationError = visibilityMutation.error || deleteMutation.error;
+
+  if (isPending) {
+    return <div className="flex h-screen items-center justify-center"><Loader /></div>;
+  }
+
+  if (isError) {
+    return (
+      <div className="m-6 rounded-xl border border-[#f1c7ce] bg-[#fff7f8] p-6 text-center" role="alert">
+        <p className="text-sm text-[#a33d50]">{error.message || "Unable to load modules."}</p>
+        <button type="button" onClick={() => refetch()} className="mt-4 rounded-lg border border-[#e1e2ec] px-4 py-2 text-xs font-semibold text-[#4f46d9]">Try again</button>
+      </div>
+    );
   }
 
   return (
@@ -89,8 +88,8 @@ export default function ModulesPage() {
         <Link to={`/manage/courses/${courseId}/modules/new`} className="inline-flex h-10 items-center rounded-[9px] bg-[#4f46d9] px-4 text-xs font-semibold text-white">Add module</Link>
       </div>
 
-      {error && <p className="mb-4 rounded-lg border border-[#f1c7ce] bg-[#fff7f8] p-3 text-sm text-[#a33d50]" role="alert">{error}</p>}
-      {isLoading ? <div className="flex justify-center py-16"><Loader /></div> : modules.length === 0 ? (
+      {mutationError && <p className="mb-4 rounded-lg border border-[#f1c7ce] bg-[#fff7f8] p-3 text-sm text-[#a33d50]" role="alert">{mutationError.message || "Unable to update the module."}</p>}
+      {modules.length === 0 ? (
         <section className="rounded-xl border border-[#e7e8ef] bg-white px-6 py-16 text-center">
           <h2 className="text-base font-semibold text-[#30364d]">No published modules</h2>
           <p className="mt-2 text-sm text-[#697188]">Create a module to start building this course.</p>
@@ -99,7 +98,9 @@ export default function ModulesPage() {
         <ol className="space-y-3">
           {modules.map((module, index) => {
             const moduleId = getModuleId(module);
-            const isBusy = busyModuleId === moduleId;
+            const isSavingVisibility = visibilityMutation.isPending && visibilityMutation.variables?.moduleId === moduleId;
+            const isDeleting = deleteMutation.isPending && deleteMutation.variables === moduleId;
+            const isBusy = isSavingVisibility || isDeleting;
             return <li key={moduleId || index} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e7e8ef] bg-white p-4">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#4f46d9]">{module.position || index + 1}</span>
@@ -111,8 +112,8 @@ export default function ModulesPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link to={`/manage/courses/${courseId}/modules/${moduleId}/edit`} className="rounded-lg border border-[#dfe2ea] px-3 py-2 text-[10px] font-semibold text-[#4f46d9]">Edit</Link>
-                <button type="button" disabled={isBusy} onClick={() => changeVisibility(module)} className="rounded-lg border border-[#dfe2ea] px-3 py-2 text-[10px] font-semibold text-[#4f46d9] disabled:opacity-50">{isBusy ? "Saving…" : module.status === "published" ? "Unpublish" : "Publish"}</button>
-                <button type="button" disabled={isBusy} onClick={() => removeModule(module)} className="rounded-lg border border-[#f1c7ce] px-3 py-2 text-[10px] font-semibold text-[#a33d50] disabled:opacity-50">{isBusy ? "Working…" : "Delete"}</button>
+                <button type="button" disabled={isBusy} onClick={() => changeVisibility(module)} className="rounded-lg border border-[#dfe2ea] px-3 py-2 text-[10px] font-semibold text-[#4f46d9] disabled:opacity-50">{isSavingVisibility ? "Saving…" : module.status === "published" ? "Unpublish" : "Publish"}</button>
+                <button type="button" disabled={isBusy} onClick={() => removeModule(module)} className="rounded-lg border border-[#f1c7ce] px-3 py-2 text-[10px] font-semibold text-[#a33d50] disabled:opacity-50">{isDeleting ? "Working…" : "Delete"}</button>
               </div>
             </li>;
           })}
