@@ -1,8 +1,9 @@
 import { Navigate, Outlet } from "react-router";
-import { useAuth } from "../../features/auth/contexts/AuthContext";
+import { useSelector } from "react-redux";
+import { selectUser } from "../../features/auth/store/authSlice.js";
 
 export default function RoleGuard({allowedRole, allowedRoles = [] }) {
-  const { user } = useAuth()
+  const user = useSelector(selectUser);
   if(!user){
     return <Navigate to={"/login"}/>
   }

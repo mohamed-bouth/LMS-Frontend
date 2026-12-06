@@ -5,7 +5,7 @@ A React single-page frontend for the LMS platform. It provides separate learner 
 ## Current functionality
 
 - Login and learner registration.
-- Authentication state kept in React context; the current profile is fetched after login and the session is persisted in `sessionStorage`.
+- Authentication state is managed by the Redux Toolkit auth slice; the current profile is fetched after login and the session is persisted in `sessionStorage`.
 - Role-aware navigation for learners, administrators, and trainers.
 - Protected routes for signed-in users and role-restricted learner, administrator, and trainer pages.
 - User profile page.

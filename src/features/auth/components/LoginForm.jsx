@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useDispatch } from "react-redux";
+import { Link, useNavigate } from "react-router";
 import Icon from "../../../components/Icon.jsx";
 import { login } from "../services/authService.js";
-import { useAuth } from "../contexts/AuthContext.jsx";
-import { Link } from "react-router";
+import { setSession } from "../store/authSlice.js";
+import { getCurrentProfile } from "../services/profileService.js";
 import Loader from "../../../components/Loader.jsx";
 
 export default function LoginForm() {
   const [values, setValues] = useState({ email: "", password: "" });
   const [validationError, setValidationError] = useState("");
-  const { handleAuthenticated } = useAuth();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     mutate: submitLogin,
     error,
@@ -20,7 +23,18 @@ export default function LoginForm() {
       if (!data.token) {
         throw new Error("The login response is invalid.");
       }
-      await handleAuthenticated(data);
+      const user = await getCurrentProfile(data.token);
+
+      if (!user?.role) {
+        throw new Error("The authenticated profile is missing.");
+      }
+
+      dispatch(setSession({ token: data.token, user }));
+      navigate(
+        ["admin", "trainer"].includes(user.role.toLowerCase())
+          ? "/dashboard"
+          : "/enrollments/my",
+      );
       return data;
     },
   });
@@ -39,6 +53,7 @@ export default function LoginForm() {
     }
 
     setValidationError("");
+    setValues((current) => ({ ...current, password: "" }));
     submitLogin({ ...values, email: values.email.trim() });
   }
 

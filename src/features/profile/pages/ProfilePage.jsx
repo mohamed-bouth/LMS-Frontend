@@ -1,6 +1,7 @@
 import Icon from "../../../components/Icon.jsx";
 import HeroSection from "../../../layouts/components/HeroSection.jsx";
-import { useAuth } from "../../auth/contexts/AuthContext.jsx";
+import { useSelector } from "react-redux";
+import { selectUser } from "../../auth/store/authSlice.js";
 
 function StatusBadge({ status }) {
   return (
@@ -12,7 +13,7 @@ function StatusBadge({ status }) {
 }
 
 export default function ProfilePage() {
-  const { user } = useAuth()
+  const user = useSelector(selectUser);
   const name = user.name || user.email;
   const role = user.role || "Learner";
   const initials = name

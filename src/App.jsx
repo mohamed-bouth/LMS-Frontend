@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
+import { useSelector } from "react-redux";
 
 import RoleGuard from "./components/guard/RoleGuard.jsx";
 import AuthenticatedLayout from "./layouts/AuthenticatedLayout.jsx";
@@ -23,13 +24,16 @@ import CourseModules from "./features/modules/pages/learner/CourseModules.jsx";
 import ModulesPage from "./features/modules/pages/admin/ModulesPage.jsx";
 import CreateModulePage from "./features/modules/pages/admin/CreateModulePage.jsx";
 import EditModulePage from "./features/modules/pages/admin/EditModulePage.jsx";
-import { useAuth } from "./features/auth/contexts/AuthContext.jsx";
 import AuthGuard from "./components/guard/AuthGuard.jsx";
+import {
+  selectIsManager,
+  selectSession,
+} from "./features/auth/store/authSlice.js";
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { session, isManager } = useAuth();
-
+  const session = useSelector(selectSession);
+  const isManager = useSelector(selectIsManager);
 
   return (
     <Routes>
