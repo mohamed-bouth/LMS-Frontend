@@ -1,5 +1,9 @@
 import Icon from "../components/Icon.jsx";
-import { useAuth } from "../features/auth/contexts/AuthContext.jsx";
+import { useSelector } from "react-redux";
+import {
+  selectIsAuthenticated,
+  selectUser,
+} from "../features/auth/store/authSlice.js";
 import Sidebar from "./components/Sidebar.jsx";
 import { Outlet } from "react-router";
 
@@ -9,7 +13,8 @@ export default function AuthenticatedLayout({
   onOpenSidebar,
   onNavigate,
 }) {
-  const {user, isAuthenticated } = useAuth();
+  const user = useSelector(selectUser);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
 
   return (
     <div className="min-h-screen bg-[#fafafe] text-[#182038]">

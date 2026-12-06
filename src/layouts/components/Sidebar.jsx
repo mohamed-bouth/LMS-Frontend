@@ -1,14 +1,20 @@
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import Icon from "../../components/Icon.jsx";
 import Logo from "../../components/Logo.jsx";
-import { useAuth } from "../../features/auth/contexts/AuthContext.jsx";
+import {
+  logout,
+  selectIsAuthenticated,
+  selectUser,
+} from "../../features/auth/store/authSlice.js";
 
 export default function Sidebar({ isOpen, onClose }) {
-
-  const { handleLogout, user, isAuthenticated } = useAuth()
+  const dispatch = useDispatch();
+  const user = useSelector(selectUser);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const navigate = useNavigate();
 
-  const role = user?.role.toLowerCase()
+  const role = user?.role?.toLowerCase();
   let items
 
   if(role === "admin"){
@@ -43,6 +49,11 @@ export default function Sidebar({ isOpen, onClose }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+  function handleLogout() {
+    dispatch(logout());
+    navigate("/login");
+  }
 
   return (
     <>

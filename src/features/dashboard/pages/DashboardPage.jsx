@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import Icon from "../../../components/Icon.jsx";
 import Loader from "../../../components/Loader.jsx";
-import { useAuth } from "../../auth/contexts/AuthContext.jsx";
+import { useSelector } from "react-redux";
+import { selectUser } from "../../auth/store/authSlice.js";
 import { getDashboardStatistics } from "../services/dashboardService.js";
 
 function formatLabel(value = "") {
@@ -124,7 +125,7 @@ function StatisticsSection({ title, value }) {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const user = useSelector(selectUser);
   const role = user?.role?.toLowerCase();
   const isAdmin = role === "admin";
   const {

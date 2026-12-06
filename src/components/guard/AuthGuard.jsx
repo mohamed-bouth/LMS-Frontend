@@ -1,14 +1,15 @@
 import { Navigate, Outlet } from "react-router";
-import { useAuth } from "../../features/auth/contexts/AuthContext";
+import { useSelector } from "react-redux";
+import { selectUser } from "../../features/auth/store/authSlice.js";
 
 function AuthGuard() {
-    const { user } = useAuth()
+    const user = useSelector(selectUser);
 
-    if(!user){
-        return <Navigate to={"/login"}/>
+    if (!user) {
+        return <Navigate to={"/login"} />;
     }
 
-    return <Outlet/>;
+    return <Outlet />;
 }
 
 export default AuthGuard;
